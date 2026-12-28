@@ -56,8 +56,8 @@ def clase(p):
     t = p.get("taxonomy") or {}; j = [x for x in (t.get("hierarchy") or []) if x]; s = " ".join([t.get("primary") or "", p.get("basic_category") or "", *j[1:]]).lower()
     return next((v for claves, v in CONCRETO if any(re.search(rf"(^|[ _]){x}", s) for x in claves)), None) or FAMILIA.get(j[0].lower() if j else "", ("empresa", 5))
 
-def negocios_overture(ruta, zona, ya, confianza=.5):
-    """Solo negocios con nombre y confianza alta, y que no esten ya en OpenStreetMap con el mismo nombre a menos de 120 m."""
+def negocios_overture(ruta, zona, ya, confianza=.5, empresas=.3):
+    """Solo negocios con nombre y confianza suficiente (a las empresas y fabricas se les pide menos: son las que mas faltan), y que no esten ya en OpenStreetMap con el mismo nombre a menos de 120 m."""
     prepare(zona); cerca = {}
     for _, _, t, la, lo in ya:
         n = normaliza(t.get("name:es") or t.get("name") or "")
@@ -69,8 +69,10 @@ def negocios_overture(ruta, zona, ya, confianza=.5):
             if not linea: continue
             o = json.loads(linea); p = o.get("properties", o); lo, la = o["geometry"]["coordinates"][:2]
             n = ((p.get("names") or {}).get("primary") or "").strip()
-            if not n or (p.get("confidence") or 0) < confianza or "closed" in (p.get("operating_status") or "") or (((p.get("taxonomy") or {}).get("hierarchy") or [""])[0] == "geographic_entities") or not zona.contains(Point(lo, la)): continue
+            if not n or (p.get("confidence") or 0) < min(confianza, empresas) or "closed" in (p.get("operating_status") or "") or (((p.get("taxonomy") or {}).get("hierarchy") or [""])[0] == "geographic_entities") or not zona.contains(Point(lo, la)): continue
+            k = clase(p)
+            if (p.get("confidence") or 0) < (empresas if k[0] in ("empresa", "fabrica") else confianza): continue
             if any(math.hypot((la - a) * 111320, (lo - b) * 82000) < 120 for a, b in cerca.get(normaliza(n), [])): continue
-            k = clase(p); d = ((p.get("addresses") or [{}])[0] or {}).get("freeform") or ""
+            d = ((p.get("addresses") or [{}])[0] or {}).get("freeform") or ""
             cerca.setdefault(normaliza(n), []).append((la, lo)); out.append((k[0], k[1], {"name": n, "addr:street": d}, la, lo))
     return out

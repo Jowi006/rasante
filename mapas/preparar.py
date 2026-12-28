@@ -10,10 +10,11 @@ import argparse, collections, gzip, json, math, os, re, sqlite3, sys, time
 from pathlib import Path
 import osmium
 from shapely import STRtree, from_wkb, prepare
-from shapely.geometry import Point, box
+from shapely.geometry import Point, Polygon, box
 from shapely.ops import unary_union
 sys.path.insert(0, str(Path(__file__).parent))
 from normaliza import normaliza, fonetica
+from empresas import SUELO, direcciones, naves, suelo
 
 AQUI = Path(__file__).parent
 VIAS = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "pedestrian", "road", "service", "track", "footway", "steps", "path"}
@@ -56,6 +57,22 @@ def nombres(t):
 
 def distancia(a, b): return math.hypot((a[0] - b[0]) * 111320, (a[1] - b[1]) * 111320 * math.cos(math.radians(a[0])))
 
+def limite_entero(pbf, iso):
+    """El recorte de una comunidad a veces trae su frontera a medias (Navarra, por Petilla). Entonces se pide entera a OpenStreetMap."""
+    import urllib.request, xml.etree.ElementTree as X
+    from shapely.geometry import LineString
+    from shapely.ops import polygonize
+    i = next((o.id for o in osmium.FileProcessor(pbf, osmium.osm.RELATION) if o.tags.get("ISO3166-2") == iso and o.tags.get("boundary") == "administrative"), None)
+    if not i: return Polygon()
+    for k in range(5):
+        try: r = X.fromstring(urllib.request.urlopen(urllib.request.Request(f"https://www.openstreetmap.org/api/0.6/relation/{i}/full", headers={"User-Agent": "mapas-libres"}), timeout=90).read()); break
+        except OSError:
+            if k == 4: raise
+            time.sleep(15 * (k + 1))
+    N = {n.get("id"): (float(n.get("lon")), float(n.get("lat"))) for n in r.iter("node")}; W = {w.get("id"): [N[d.get("ref")] for d in w.iter("nd")] for w in r.iter("way")}
+    rel = next(x for x in r.iter("relation") if x.get("id") == str(i)); lados = lambda *p: unary_union(list(polygonize([LineString(W[m.get("ref")]) for m in rel.iter("member") if m.get("type") == "way" and m.get("role") in p])))
+    return lados("outer", "").difference(lados("inner"))
+
 def limites(pbf, niveles):
     """Poligonos administrativos: {nivel: [(etiquetas, geometria)]}"""
     out, fab = {n: [] for n in niveles}, osmium.geom.WKBFactory()
@@ -70,7 +87,7 @@ def recoge(pbf, zona):
     """Lee calles, portales y sitios dentro de la zona."""
     prepare(zona); x0, y0, x1, y1 = zona.bounds
     dentro = lambda la, lo: x0 <= lo <= x1 and y0 <= la <= y1 and zona.contains(Point(lo, la))
-    calles, portales, sitios = [], [], []
+    calles, portales, sitios, terreno, edificios = [], [], [], [], []
     claves = osmium.filter.KeyFilter("highway", "place", "shop", "amenity", "tourism", "leisure", "office", "craft", "historic", "natural", "man_made", "industrial", "landuse", "building", "railway", "aeroway", "addr:housenumber")
     for o in osmium.FileProcessor(pbf).with_locations().with_filter(claves):
         if o.is_relation(): continue
@@ -85,17 +102,21 @@ def recoge(pbf, zona):
                     if dentro(*m): calles.append((t, pts))
                 continue
             la, lo = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+            if t.get("landuse") in SUELO and dentro(la, lo): terreno.append(((nombres(t) or [""])[0], pts))
         if not dentro(la, lo): continue
         if t.get("addr:housenumber"): portales.append((t.get("addr:street") or t.get("addr:place") or "", t["addr:housenumber"], t.get("addr:postcode", ""), la, lo))
         pl = t.get("place")
         if pl in SITIOS and nombres(t): sitios.append(("pueblo" if SITIOS[pl] <= 3 else "plaza" if pl == "square" else "barrio", SITIOS[pl], t, la, lo)); continue
         k = tipo(t)
-        if not k: continue
+        if not k:
+            if t.get("building") and t.get("name"): edificios.append((t, la, lo))
+            continue
         if not nombres(t):
             if k[0] in ("gasolinera", "carga"): t["name"] = t.get("brand") or t.get("operator") or ("Gasolinera" if k[0] == "gasolinera" else "Punto de carga")
             else: continue
         sitios.append((k[0], k[1], t, la, lo))
-    return calles, portales, sitios
+    terreno = suelo(terreno)
+    return calles, portales, sitios + naves(edificios, terreno, normaliza), terreno
 
 def busca_municipio(munis):
     arbol = STRtree([g for _, g in munis])
@@ -213,17 +234,18 @@ def main():
     v = a.parse_args(); R = json.loads((AQUI / "regiones.json").read_text("utf8")); z = next(r for r in R["provincias"] + R["comunidades"] if r["id"] == v.zona)
     print("limites…", flush=True); L = limites(v.pbf, {str(z.get("nivel", 4)), "8"})
     zona = unary_union([g for t, g in L[str(z.get("nivel", 4))] if t.get("ISO3166-2") == z["iso"]])
+    if zona.is_empty: print("frontera a medias: la pido entera…", flush=True); zona = limite_entero(v.pbf, z["iso"])
     if zona.is_empty: sys.exit(f"No encuentro el limite {z['iso']} en {v.pbf}")
     amplia = zona.buffer(.02)
     munis = [((nombres(t) or [""])[0], g) for t, g in L["8"]]
-    print("lugares…", flush=True); c, p, s = recoge(v.pbf, amplia)
+    print("lugares…", flush=True); c, p, s, terreno = recoge(v.pbf, amplia)
     from fuentes import portales_cartociudad, negocios_overture
     s += negocios_overture(v.negocios, amplia, s) if v.negocios else []
     extra = portales_cartociudad(v.portales, amplia) if v.portales else ()
     Path(v.salida).mkdir(parents=True, exist_ok=True); f = Path(v.salida) / f"{z['id']}.db"; f.unlink(missing_ok=True)
     db = sqlite3.connect(f); db.execute("PRAGMA page_size=4096"); db.execute("PRAGMA journal_mode=OFF")
     info = {"id": z["id"], "nombre": z["nombre"], "edicion": v.edicion, "formato": 1, "caja": [round(x, 5) for x in zona.bounds]}
-    info |= buscador(db, c, p, s, busca_municipio(munis), extra) | bonitas(db, c); print("mapa…", flush=True); info |= mapa(db, v.mapa, amplia); print("rutas…", flush=True); info |= rutas(db, v.rutas, amplia)
+    info |= buscador(db, c, p, s, busca_municipio(munis), extra) | bonitas(db, c); info["direcciones_puestas"] = direcciones(db, terreno); print("mapa…", flush=True); info |= mapa(db, v.mapa, amplia); print("rutas…", flush=True); info |= rutas(db, v.rutas, amplia)
     info["contorno"] = [[round(x, 3), round(y, 3)] for x, y in (max(zona.geoms, key=lambda q: q.area) if zona.geom_type == "MultiPolygon" else zona).simplify(.01).exterior.coords]
     db.execute("CREATE TABLE info(clave TEXT PRIMARY KEY, valor TEXT)"); db.executemany("INSERT INTO info VALUES(?,?)", [(k, json.dumps(x, ensure_ascii=False)) for k, x in info.items()])
     db.commit(); db.execute("ANALYZE"); db.execute("VACUUM"); db.close(); info["bytes"] = f.stat().st_size

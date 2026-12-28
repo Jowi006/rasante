@@ -39,15 +39,15 @@ jobs:
         with: { name: herramienta, path: herramienta, retention-days: 1 }
       - name: Costa
         run: |
-          curl -fsSL --retry 5 -o costa.zip https://osmdata.openstreetmap.de/download/water-polygons-split-4326.zip
+          curl -fsSL --retry 8 --retry-all-errors --retry-delay 20 -o costa.zip https://osmdata.openstreetmap.de/download/water-polygons-split-4326.zip
           unzip -q costa.zip && mkdir coastline && mv water-polygons-split-4326/* coastline/ && rm costa.zip && tar -cf costa.tar coastline && rm -r coastline
       - uses: actions/upload-artifact@v7
         with: { name: costa, path: costa.tar, retention-days: 1 }
       - name: Rutas de toda Espana, de una vez
         run: |
           rm -f costa.tar; pip install "pyvalhalla==3.9.*"; mkdir pbf
-          curl -fsSL --retry 5 -o pbf/espana.osm.pbf https://download.geofabrik.de/europe/spain-latest.osm.pbf
-          curl -fsSL --retry 5 -o pbf/canarias.osm.pbf https://download.geofabrik.de/africa/canary-islands-latest.osm.pbf
+          curl -fsSL --retry 8 --retry-all-errors --retry-delay 20 -o pbf/espana.osm.pbf https://download.geofabrik.de/europe/spain-latest.osm.pbf
+          curl -fsSL --retry 8 --retry-all-errors --retry-delay 20 -o pbf/canarias.osm.pbf https://download.geofabrik.de/africa/canary-islands-latest.osm.pbf
           set -o pipefail; bash mapas/rutas.sh rutas pbf/espana.osm.pbf pbf/canarias.osm.pbf 2>&1 | tail -40
           tar -cf rutas.tar -C rutas tiles
       - uses: actions/upload-artifact@v7
@@ -68,7 +68,7 @@ jobs:
       - run: |
           sudo apt-get update && sudo apt-get install -y libboost-filesystem-dev libboost-program-options-dev lua5.1 liblua5.1-0-dev libshp-dev
           pip install -r mapas/requisitos.txt; tar -xf costa.tar; tar -xf rutas.tar; rm costa.tar rutas.tar; chmod +x tilemaker
-          curl -fsSL --retry 5 -o zona.osm.pbf "https://download.geofabrik.de/${{ matrix.z.geofabrik }}-latest.osm.pbf"
+          curl -fsSL --retry 8 --retry-all-errors --retry-delay 20 -o zona.osm.pbf "https://download.geofabrik.de/${{ matrix.z.geofabrik }}-latest.osm.pbf"
           ./tilemaker --input zona.osm.pbf --output zona.mbtiles --config mapas/capas-costa.json --process mapas/capas.lua > tilemaker.log 2>&1 || { tail -30 tilemaker.log; exit 1; }
       - name: Negocios
         if: inputs.negocios

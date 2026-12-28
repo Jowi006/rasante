@@ -46,7 +46,7 @@ export function parecido(q: string[], nombre: string[], municipio: string[] = []
 const PALABRAS_DE: Record<string, string[]> = {}; for (const c of CATEGORIAS) for (const t of c.tipos) PALABRAS_DE[t] = [...(PALABRAS_DE[t] ?? []), ...c.palabras.map(fonetica)];
 const trigramas = (s: string) => { const o = new Set<string>(); for (let i = 0; i + 3 <= s.length; i++) o.add(s.slice(i, i + 3)); return [...o]; };
 
-export async function busca(bases: Base[], escrito: string, cerca: LatLon | null, op: { tipos?: string[]; maximo?: number } = {}): Promise<Lugar[]> {
+export async function busca(bases: Base[], escrito: string, cerca: LatLon | null, op: { tipos?: string[]; maximo?: number; prefiere?: string[] } = {}): Promise<Lugar[]> {
   const { texto, numero } = separaNumero(escrito), norm = normaliza(texto), fon = fonetica(norm); if (fon.replace(/ /g, '').length < 2) return [];
   const palabras = fon.split(' ').filter((p) => !VACIAS.has(p)), base = palabras.length ? palabras : fon.split(' '), out: Lugar[] = [];
   // trigramas de palabras enteras; los de palabras vacias no aportan
@@ -62,7 +62,7 @@ export async function busca(bases: Base[], escrito: string, cerca: LatLon | null
         if (v > 0.6) v += 0.12 * Math.min(1, base.length / utiles); if (v > p) p = v;
       });
       if (p < 0.6) continue;
-      p += (6 - f.r) * 0.012 + (f.k === 'pueblo' ? 0.06 : f.k === 'calle' ? 0.02 : 0) - (cerca ? Math.min(0.14, Math.log10(1 + lejos / 1000) * 0.055) : 0) + (numero && f.np ? 0.05 : 0);
+      p += (6 - f.r) * 0.012 + (f.k === 'pueblo' ? 0.06 : f.k === 'calle' ? 0.02 : 0) - (cerca ? Math.min(0.14, Math.log10(1 + lejos / 1000) * 0.055) : 0) + (numero && f.np ? 0.05 : 0) + (op.prefiere?.includes(f.k) ? 0.1 : 0);
       out.push({ clave: `${b.zona}/${f.id}`, zona: b.zona, id: f.id, nombre: f.n, tipo: f.k, municipio: f.mun, direccion: f.dir ?? '', punto, portales: f.np, lejos, puntos: p });
     }
   }

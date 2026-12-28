@@ -13,6 +13,7 @@ import { calienta } from './plataforma/voz';
 import { esDeNoche } from './nucleo/sol';
 import { PonLetras } from './ui/mapaComun';
 import { Bienvenida, Inicio } from './pantallas/Inicio';
+import { MapaInicio } from './pantallas/MapaInicio';
 import { Buscar } from './pantallas/Buscar';
 import { Rutas } from './pantallas/Rutas';
 import { Salida } from './pantallas/Salida';
@@ -35,7 +36,7 @@ export default function App() {
   const noche = useMemo(() => (modo === 'auto' ? (aqui ? esDeNoche(aqui.punto[0], aqui.punto[1], Date.now()) : sistema === 'dark') : modo === 'noche'), [modo, aqui, sistema, min]), T = noche ? NOCHE : DIA;
   if (!letras || !listo || !mapa) return <View style={{ flex: 1, backgroundColor: '#f4f6f7' }} />;
   const S = () => { switch (x.p) {
-    case 'bienvenida': return <Bienvenida />; case 'inicio': return <Inicio />; case 'buscar': return <Buscar para={x.para} />; case 'rutas': return <Rutas key={`${x.destino.punto}-${x.paradas.length}`} destino={x.destino} paradas={x.paradas} />; case 'salida': return <Salida />; case 'conducir': return <Conducir />;
+    case 'bienvenida': return <Bienvenida />; case 'inicio': return <Inicio />; case 'buscar': return <Buscar para={x.para} />; case 'elige': return <MapaInicio grande para={x.para} />; case 'rutas': return <Rutas key={`${x.destino.punto}-${x.paradas.length}`} destino={x.destino} paradas={x.paradas} />; case 'salida': return <Salida />; case 'conducir': return <Conducir />;
     case 'llegada': return <Llegada destino={x.destino} metros={x.metros} />; case 'mapas': return <Mapas />; case 'voces': return <Voces />; case 'coche': return <TuCoche />; case 'notas': return <Notas />; case 'ajustes': return <Ajustes />; case 'favoritos': return <Favoritos />; case 'licencias': return <Licencias />; } };
   return <SafeAreaProvider><Bordes><CTema.Provider value={T}><PonLetras.Provider value={mapa}><StatusBar style={noche ? 'light' : 'dark'} /><View style={{ flex: 1, backgroundColor: T.fondo }}>{S()}</View></PonLetras.Provider></CTema.Provider></Bordes></SafeAreaProvider>;
 }
