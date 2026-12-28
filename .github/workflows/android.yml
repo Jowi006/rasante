@@ -2,7 +2,7 @@ name: Android
 on:
   workflow_dispatch:
     inputs:
-      tipo: { description: 'desarrollo o final', type: choice, options: [desarrollo, final], default: desarrollo }
+      tipo: { description: 'desarrollo, prueba o final', type: choice, options: [desarrollo, prueba, final], default: desarrollo }
 permissions: { contents: write }
 concurrency: { group: android, cancel-in-progress: true }
 jobs:
@@ -27,6 +27,10 @@ jobs:
       - name: Version de pruebas
         if: inputs.tipo == 'desarrollo'
         run: cd android && ./gradlew :app:assembleDebug -PreactNativeArchitectures=arm64-v8a --no-daemon
+      # Funciona sola, como la final, pero con la firma de pruebas: no necesita la llave
+      - name: Version de prueba para instalar
+        if: inputs.tipo == 'prueba'
+        run: cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
       - name: Version final
         if: inputs.tipo == 'final'
         run: |
