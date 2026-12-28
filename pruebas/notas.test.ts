@@ -62,3 +62,4 @@ for (const id of RUTAS) test(`ruta real: ${lee(id).nombre}`, () => {
   assert.equal(viaje(ruta, { rally: false }).g.notas.filter((n) => n.clase === 'curva').length, 0);
   assert.ok(viaje(ruta, { nivel: 'pocas' }).dichos.length <= v.dichos.length && v.dichos.length <= viaje(ruta, { nivel: 'todas' }).dichos.length + 2);
 });
+test('cada voz grabada tiene todas las frases y la aplicacion las conoce', async () => { const { readFileSync, readdirSync, existsSync } = await import('node:fs'), D = new URL('../app/assets/voces/', import.meta.url), I = readFileSync(new URL('../app/src/voces/indice.ts', import.meta.url), 'utf8'); for (const v of readdirSync(D)) if (existsSync(new URL(`${v}/voz.json`, D))) for (const id of Object.keys(CATALOGO)) assert.ok(I.includes(`/voces/${v}/${id}.`), `falta ${v}/${id}: node voces/generar_voces.mjs --indice`); });
