@@ -66,5 +66,8 @@ export function textoDe(ps: Pieza[]): string {
     s += pega + (/\.\s$/.test(s + pega) ? May(t) : t); });
   return /[.!?]$/.test(s) ? s : s + '.';
 }
+let medidas: Record<string, number> = {};
+/** Lo que dura de verdad cada pieza de la voz grabada elegida. Vacio: habla el movil y se calcula por las letras. */
+export const ponMedidas = (m: Record<string, number> | undefined) => { medidas = m ?? {}; };
 /** Segundos que tarda en decirse, a velocidad normal. Medido por lo alto a proposito. */
-export const duracion = (ps: Pieza[], velocidad = 1): number => (0.25 + ps.reduce((s, x) => s + 0.12 + x.texto.length * 0.062, 0)) / velocidad;
+export const duracion = (ps: Pieza[], velocidad = 1): number => (0.25 + ps.reduce((s, x) => s + (medidas[x.id] !== undefined ? medidas[x.id]! + 0.06 : 0.12 + x.texto.length * 0.062), 0)) / velocidad;

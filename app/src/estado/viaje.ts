@@ -3,7 +3,7 @@ import * as gps from '../plataforma/gps';
 import * as voz from '../plataforma/voz';
 import { motor } from '../plataforma/motor';
 import { Guia, type Estado as EstadoGuia, type Lectura } from '../nucleo/guia';
-import { duracion, suelta, type Frase, type Pieza } from '../nucleo/frases';
+import { duracion, ponMedidas, suelta, type Frase, type Pieza } from '../nucleo/frases';
 import { recorre, type OpcionesSim } from '../nucleo/simulador';
 import { calcula, type Opcion } from '../nucleo/planifica';
 import type { LatLon, Ruta } from '../nucleo/tipos';
@@ -38,7 +38,7 @@ async function recalcula(desde: LatLon, rumbo: number | null) {
     if (!V || !G) return; G = new Guia(r, copiloto(), { ritmo: a.ritmo, memoria: G, t: sim ? sim.t : Date.now() / 1000 }); avisa({ ruta: r, paradas: quedan, recalculando: false, aviso: null }); if (sim) sim.sigue(r);
   } catch { avisa({ recalculando: false, aviso: 'No encuentro camino por aquí' }); void habla(suelta('sin_ruta')); }
 }
-const copiloto = () => { const { nivel, rally, caracter, avisoLimite } = estado().ajustes; return { nivel, rally, caracter, avisoLimite }; };
+const copiloto = () => { ponMedidas(PAQUETES[estado().ajustes.voz.paquete ?? '']?.segundos); const { nivel, rally, caracter, avisoLimite } = estado().ajustes; return { nivel, rally, caracter, avisoLimite }; };
 
 /** prueba: recorre la ruta con el simulador, sin moverse del sitio. */
 export async function empieza(o: { destino: Sitio; paradas: Sitio[]; opcion: Opcion; prueba?: boolean; sim?: OpcionesSim }) {

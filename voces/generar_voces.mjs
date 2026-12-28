@@ -14,8 +14,8 @@ const PRECIO = { eleven_multilingual_v2: 1, eleven_v3: 1, eleven_v4: 1, eleven_v
 
 function indice() {
   const l = fs.existsSync(DEST) ? fs.readdirSync(DEST).filter((d) => fs.existsSync(path.join(DEST, d, 'voz.json'))).sort() : [];
-  const uno = (d) => { const v = JSON.parse(fs.readFileSync(path.join(DEST, d, 'voz.json'), 'utf8')), fs_ = FRASES.filter((f) => fs.existsSync(path.join(DEST, d, `${f.id}.wav`)));
-    return `  ${JSON.stringify(d)}: { nombre: ${JSON.stringify(v.nombre)}, caracter: ${JSON.stringify(v.caracter)}, piezas: {\n${fs_.map((f) => `    ${f.id}: require('../../assets/voces/${d}/${f.id}.wav'),`).join('\n')}\n  } },`; };
+  const uno = (d) => { const v = JSON.parse(fs.readFileSync(path.join(DEST, d, 'voz.json'), 'utf8')), ext = (f) => ['wav', 'mp3'].find((x) => fs.existsSync(path.join(DEST, d, `${f.id}.${x}`))), fs_ = FRASES.filter(ext);
+    return `  ${JSON.stringify(d)}: { nombre: ${JSON.stringify(v.nombre)}, caracter: ${JSON.stringify(v.caracter)},${v.segundos ? ` segundos: ${JSON.stringify(v.segundos)},` : ''} piezas: {\n${fs_.map((f) => `    ${f.id}: require('../../assets/voces/${d}/${f.id}.${ext(f)}'),`).join('\n')}\n  } },`; };
   fs.writeFileSync(IND, `// Lo escribe voces/generar_voces.mjs. No tocar a mano.\nimport type { Paquete } from './index';\nexport const INDICE: Record<string, Paquete> = {\n${l.map(uno).join('\n')}${l.length ? '\n' : ''}};\n`);
 }
 /** Quita el silencio de los lados e iguala el volumen, para que las piezas encajen una detras de otra. */
@@ -28,6 +28,7 @@ export function recorta(pcm, hz = 24000) {
   for (let k = 0; k < n; k++) o.writeInt16LE(Math.round(a[i + k] * g * Math.min(1, k / f, (n - 1 - k) / f)), 44 + k * 2); return o;
 }
 
+if (arg('indice') !== undefined) { indice(); sal('Lista de voces al dia.', 0); }   // tras voces_libres.py
 if (arg('quitar')) { const d = arg('quitar'); if (!/^[a-z0-9-]+$/.test(d)) sal('Nombre de carpeta no válido.'); fs.rmSync(path.join(DEST, d), { recursive: true, force: true }); indice(); sal(`Voz ${d} quitada.`, 0); }
 const FC = path.join(AQUI, 'clave.txt'); if (!fs.existsSync(FC)) sal('Falta voces/clave.txt. Copia clave.ejemplo.txt con ese nombre y pega dentro tu clave de ElevenLabs. No la pegues nunca en el chat.');
 const clave = fs.readFileSync(FC, 'utf8').split(/\r?\n/).map((x) => x.trim()).find((x) => x && !x.startsWith('#')); if (!clave || /AQUI/.test(clave)) sal('voces/clave.txt está sin rellenar.');

@@ -70,7 +70,7 @@ class CopilotoModule : Module() {
       try {
         suena = MediaPlayer().apply {
           setAudioAttributes(como); setDataSource(contexto, Uri.parse(archivo)); setVolume(f.volumen, f.volumen)
-          setOnCompletionListener { sigue(clave) }; setOnErrorListener { _, _, _ -> sigue(clave); true }; setOnPreparedListener { it.start() }; prepareAsync()
+          setOnCompletionListener { sigue(clave) }; setOnErrorListener { _, _, _ -> sigue(clave); true }; setOnPreparedListener { it.start(); try { it.playbackParams = it.playbackParams.setSpeed((f.ritmo / 1.05f).coerceIn(0.8f, 1.35f)) } catch (_: Exception) { } }; prepareAsync()
         }
       } catch (e: Exception) { sigue(clave) }
     } else conVoz {
