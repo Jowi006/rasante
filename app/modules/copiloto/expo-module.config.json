@@ -1,1 +1,1 @@
-{ "platforms": ["apple", "android"], "apple": { "modules": ["CopilotoModule"] }, "android": { "modules": ["es.rasante.copiloto.CopilotoModule"] } }
+{ "platforms": ["apple", "android"], "apple": { "modules": ["CopilotoModule"] }, "android": { "modules": ["es.rasante.voz.CopilotoModule"] } }

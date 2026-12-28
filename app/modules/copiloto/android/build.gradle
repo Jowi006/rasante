@@ -2,9 +2,9 @@ plugins {
   id 'com.android.library'
   id 'expo-module-gradle-plugin'
 }
-group = 'es.rasante.copiloto'
+group = 'es.rasante.voz'
 version = '0.1.0'
 android {
-  namespace "es.rasante.copiloto"
+  namespace "es.rasante.voz"
   defaultConfig { versionCode 1; versionName '0.1.0' }
 }
