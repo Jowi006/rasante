@@ -56,7 +56,7 @@ def clase(p):
     t = p.get("taxonomy") or {}; j = [x for x in (t.get("hierarchy") or []) if x]; s = " ".join([t.get("primary") or "", p.get("basic_category") or "", *j[1:]]).lower()
     return next((v for claves, v in CONCRETO if any(re.search(rf"(^|[ _]){x}", s) for x in claves)), None) or FAMILIA.get(j[0].lower() if j else "", ("empresa", 5))
 
-def negocios_overture(ruta, zona, ya, confianza=.75):
+def negocios_overture(ruta, zona, ya, confianza=.5):
     """Solo negocios con nombre y confianza alta, y que no esten ya en OpenStreetMap con el mismo nombre a menos de 120 m."""
     prepare(zona); cerca = {}
     for _, _, t, la, lo in ya:

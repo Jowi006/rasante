@@ -11,3 +11,4 @@ venv/
 __pycache__/
 *.log
 app/public/maplibre-gl-*.mjs
+.trabajo/
