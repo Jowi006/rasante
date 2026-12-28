@@ -4,11 +4,13 @@ import type { Dureza } from '../nucleo/tipos';
 export const DIA = {
   noche: false, tinta: '#26323d', medio: '#5d6b78', linea: '#dfe4e8', papel: '#ffffff', fondo: '#f4f6f7', suave: '#e7ebee', azul: '#a9c7e4', sobreAzul: '#1f2d3a', bruma: '#dce7f1', salvia: '#dfeade', apagado: '#e3e8ec',
   desvio: '#a9c7e4', desvioTinta: '#1f2d3a', desvioMedio: '#34495c', desvioLinea: '#8fb1d2', meta: '#cfe3c4', metaMedio: '#43543a', aviso: '#f6e9c6', marca: '#26323d',
+  ritmoBien: '#cfe5c0', ritmoJusto: '#f7cf9f', ritmoPasado: '#eda49e', ritmoTinta: '#26323d', ritmoMedio: '#46525d', vientoBien: '#7fb267', vientoJusto: '#e2903a', vientoPasado: '#cf4f47', vientoNada: '#8497a8',
 };
 export type Tema = typeof DIA;
 export const NOCHE: Tema = {
   noche: true, tinta: '#edf1f4', medio: '#a5b2bd', linea: '#4b5965', papel: '#34414c', fondo: '#1f2830', suave: '#2a343d', azul: '#a9c7e4', sobreAzul: '#1f2d3a', bruma: '#3b4c5c', salvia: '#3d4d43', apagado: '#46535f',
   desvio: '#8fb1d2', desvioTinta: '#16212b', desvioMedio: '#2a3c4d', desvioLinea: '#7797b7', meta: '#a9c59b', metaMedio: '#2f3d28', aviso: '#5c5238', marca: '#a9c7e4',
+  ritmoBien: '#93b886', ritmoJusto: '#dca467', ritmoPasado: '#d57f78', ritmoTinta: '#16212b', ritmoMedio: '#2c3740', vientoBien: '#a9d694', vientoJusto: '#f2b06a', vientoPasado: '#ee8880', vientoNada: '#b9c7d3',
 };
 /** Colores de las curvas, del 1 (muy cerrada) al 6 (casi recta). Siempre con el dibujo en tinta oscura encima. */
 export const DUREZA: Record<Dureza, string> = { 1: '#e8a09b', 2: '#efb995', 3: '#efd594', 4: '#c3daa6', 5: '#a6d3c8', 6: '#c6cedb' };

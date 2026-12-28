@@ -1,5 +1,5 @@
-import React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { BackHandler, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icono, Logo } from '../ui/Icono';
 import { Boton, Fila, Pagina, T, km } from '../ui/piezas';
@@ -8,6 +8,7 @@ import { ajusta, useEstado, type Sitio } from '../estado/tienda';
 import { empiezaEn, ve } from '../navega';
 import { metros } from '../nucleo/geo';
 import { permiso } from '../plataforma/gps';
+import { MapaInicio } from './MapaInicio';
 export const irA = (s: Sitio) => ve({ p: 'rutas', destino: s, paradas: [] });
 
 export function Bienvenida() {
@@ -18,15 +19,17 @@ export function Bienvenida() {
   </Pagina>;
 }
 export function Inicio() {
-  const C = useTema(), i = useSafeAreaInsets(), casa = useEstado((e) => e.casa), trabajo = useEstado((e) => e.trabajo), rec = useEstado((e) => e.recientes), aqui = useEstado((e) => e.aqui), hay = useEstado((e) => e.zonas.length > 0);
-  const lejos = (s: Sitio) => (aqui ? km(metros(aqui.punto, s.punto)) : ''), atajo = ({ s, n, icono, fondo, que }: { s: Sitio | null; n: string; icono: string; fondo: string; que: 'casa' | 'trabajo' }) => <Pressable accessibilityRole="button" accessibilityLabel={n} onPress={() => (s ? irA(s) : ve({ p: 'buscar', para: que }))} onLongPress={() => ve({ p: 'buscar', para: que })} style={({ pressed }) => ({ flex: 1, backgroundColor: fondo, borderRadius: 14, height: 108, padding: 16, justifyContent: 'space-between', opacity: pressed ? 0.75 : 1 })}><Icono de={icono} /><View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}><T t={18} peso="fuerte">{n}</T><T t={16} medio>{s ? lejos(s) : 'Poner'}</T></View></Pressable>;
+  const C = useTema(), i = useSafeAreaInsets(), { width: w, height: h } = useWindowDimensions(), ancho = w > h, casa = useEstado((e) => e.casa), trabajo = useEstado((e) => e.trabajo), rec = useEstado((e) => e.recientes), aqui = useEstado((e) => e.aqui), hay = useEstado((e) => e.zonas.length > 0), [grande, ponGrande] = useState(false);
+  useEffect(() => { if (!grande) return; const b = BackHandler.addEventListener?.('hardwareBackPress', () => { ponGrande(false); return true; }); return () => b?.remove(); }, [grande]);
+  const lejos = (s: Sitio) => (aqui ? km(metros(aqui.punto, s.punto)) : ''), atajo = ({ s, n, icono, fondo, que }: { s: Sitio | null; n: string; icono: string; fondo: string; que: 'casa' | 'trabajo' }) => <Pressable accessibilityRole="button" accessibilityLabel={n} onPress={() => (s ? irA(s) : ve({ p: 'buscar', para: que }))} onLongPress={() => ve({ p: 'buscar', para: que })} style={({ pressed }) => ({ flex: 1, backgroundColor: fondo, borderRadius: 14, height: 62, paddingHorizontal: 14, gap: 10, flexDirection: 'row', alignItems: 'center', opacity: pressed ? 0.75 : 1 })}><Icono de={icono} /><View style={{ flex: 1 }}><T t={17} peso="fuerte" lineas={1}>{n}</T><T t={14} medio lineas={1}>{s ? lejos(s) : 'Poner'}</T></View></Pressable>;
   const pestana = ({ icono, n, p }: { icono: string; n: string; p: 'mapas' | 'voces' | 'coche' | 'ajustes' }) => <Pressable accessibilityRole="button" accessibilityLabel={n} onPress={() => ve({ p })} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 12, opacity: pressed ? 0.6 : 1 })}><Icono de={icono} color={C.medio} /><T t={14} medio>{n}</T></Pressable>;
-  return <View style={{ flex: 1, backgroundColor: C.fondo }}><ScrollView contentContainerStyle={{ paddingTop: i.top + 18, paddingHorizontal: 22, paddingBottom: 20 }}>
-    <View style={{ flexDirection: 'row', gap: 11, alignItems: 'center' }}><Logo /><T t={22} peso="fuerte" style={{ marginTop: 4 }}>Rasante</T></View>
-    <Pressable accessibilityRole="search" accessibilityLabel="Buscar destino" onPress={() => ve({ p: 'buscar' })} style={{ marginTop: 28, height: 66, borderRadius: 14, backgroundColor: C.papel, borderWidth: 1, borderColor: C.linea, flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 18 }}><Icono de="lupa" color={C.medio} /><T t={19} medio style={{ flex: 1, marginTop: 3 }}>Buscar destino</T><Icono de="micro" /></Pressable>
-    {!hay ? <Pressable onPress={() => ve({ p: 'mapas' })} style={{ marginTop: 12, backgroundColor: C.aviso, borderRadius: 14, padding: 16 }}><T t={17} peso="media">Falta un mapa. Descarga tu comunidad para empezar.</T></Pressable> : null}
-    <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>{atajo({ s: casa, n: 'Casa', icono: 'casa', fondo: C.bruma, que: 'casa' })}{atajo({ s: trabajo, n: 'Trabajo', icono: 'curro', fondo: C.salvia, que: 'trabajo' })}</View>
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 30, minHeight: 44 }}><T t={18} peso="fuerte">Recientes</T><Pressable accessibilityRole="button" onPress={() => ve({ p: 'favoritos' })} hitSlop={12} style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><Icono de="estrella" t={20} /><T t={17} peso="media" style={{ marginTop: 2 }}>Favoritos</T></Pressable></View>
-    {rec.length ? rec.slice(0, 6).map((s, k, a) => <Fila key={`${s.punto}`} icono="reloj" titulo={s.nombre} detalle={s.detalle} derecha={lejos(s)} alPulsar={() => irA(s)} final={k === a.length - 1} />) : <T medio style={{ marginTop: 4 }}>Aquí saldrán los últimos sitios a los que vayas.</T>}
-  </ScrollView><View style={{ flexDirection: 'row', backgroundColor: C.papel, borderTopWidth: 1, borderColor: C.linea, paddingBottom: i.bottom }}>{pestana({ icono: 'mapa', n: 'Mapas', p: 'mapas' })}{pestana({ icono: 'voz', n: 'Voces', p: 'voces' })}{pestana({ icono: 'coche', n: 'Coche', p: 'coche' })}{pestana({ icono: 'ajuste', n: 'Ajustes', p: 'ajustes' })}</View></View>;
+  return <View style={{ flex: 1, backgroundColor: C.fondo, flexDirection: ancho ? 'row' : 'column' }}>
+    <View style={grande ? { flex: 1 } : ancho ? { width: '52%' } : { height: Math.round(h * 0.5) }}><MapaInicio grande={grande} alCambiar={() => ponGrande(!grande)} /></View>
+    {grande ? null : <View style={{ flex: 1 }}><ScrollView contentContainerStyle={{ paddingTop: ancho ? i.top + 14 : 14, paddingHorizontal: 18, paddingBottom: 16 }}>
+      {!hay ? <Pressable onPress={() => ve({ p: 'mapas' })} style={{ marginBottom: 12, backgroundColor: C.aviso, borderRadius: 14, padding: 16 }}><T t={17} peso="media">Falta un mapa. Descarga tu comunidad para empezar.</T></Pressable> : null}
+      <View style={{ flexDirection: 'row', gap: 12 }}>{atajo({ s: casa, n: 'Casa', icono: 'casa', fondo: C.bruma, que: 'casa' })}{atajo({ s: trabajo, n: 'Trabajo', icono: 'curro', fondo: C.salvia, que: 'trabajo' })}</View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, minHeight: 44 }}><T t={18} peso="fuerte">Recientes</T><Pressable accessibilityRole="button" accessibilityLabel="Favoritos" onPress={() => ve({ p: 'favoritos' })} hitSlop={12} style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><Icono de="estrella" t={20} /><T t={17} peso="media" style={{ marginTop: 2 }}>Favoritos</T></Pressable></View>
+      {rec.length ? rec.slice(0, 6).map((s, k, a) => <Fila key={`${s.punto}`} icono="reloj" titulo={s.nombre} detalle={s.detalle} derecha={lejos(s)} alPulsar={() => irA(s)} final={k === a.length - 1} />) : <T medio style={{ marginTop: 4 }}>Aquí saldrán los últimos sitios a los que vayas.</T>}
+    </ScrollView><View style={{ flexDirection: 'row', backgroundColor: C.papel, borderTopWidth: 1, borderColor: C.linea, paddingBottom: i.bottom }}>{pestana({ icono: 'mapa', n: 'Mapas', p: 'mapas' })}{pestana({ icono: 'voz', n: 'Voces', p: 'voces' })}{pestana({ icono: 'coche', n: 'Coche', p: 'coche' })}{pestana({ icono: 'ajuste', n: 'Ajustes', p: 'ajustes' })}</View></View>}
+  </View>;
 }

@@ -98,3 +98,22 @@ export async function cercaDe(bases: Base[], tipos: string[], c: LatLon, maximo 
 }
 /** Si lo escrito es una categoria («gasolinera»), cual. */
 export function categoriaDe(q: string): string[] | null { const n = normaliza(q); return CATEGORIAS.find((c) => c.palabras.some((p) => n === p || n === `${p}s` || n === `${p}es`))?.tipos ?? null; }
+
+/** Los sitios de un trozo de mapa, los mas importantes primero. caja: oeste, sur, este, norte. */
+export const EN_MAPA = ['gasolinera', 'carga', 'tienda', 'comida', 'fabrica', 'empresa', 'salud', 'dormir', 'cultura', 'deporte', 'aparcamiento', 'transporte', 'servicio'];
+export async function enCaja(bases: Base[], [o, s, e, n]: [number, number, number, number], tipos: string[], op: { maximo?: number; importancia?: number } = {}): Promise<(Lugar & { importancia: number })[]> {
+  const lista = (tipos.length ? tipos : EN_MAPA).map((t) => `'${t.replace(/\W/g, '')}'`).join(','), max = op.maximo ?? 300, out: (Lugar & { importancia: number })[] = [], c: LatLon = [(s + n) / 2, (o + e) / 2];
+  for (const b of bases) for (const f of await b.todas<Fila>(`SELECT ${COLS} FROM lugares l WHERE l.k IN (${lista}) AND l.la BETWEEN ? AND ? AND l.lo BETWEEN ? AND ? AND l.r<=? ORDER BY l.r,(l.id*7919)%9973 LIMIT ${max}`, [s, n, o, e, op.importancia ?? 9]))
+    out.push({ clave: `${b.zona}/${f.id}`, zona: b.zona, id: f.id, nombre: f.n, tipo: f.k, municipio: f.mun, direccion: f.dir ?? '', punto: [f.la, f.lo], portales: 0, lejos: metros(c, [f.la, f.lo]), puntos: 1, importancia: f.r });
+  return sinRepetir(out.sort((a, b) => a.importancia - b.importancia)).slice(0, max) as (Lugar & { importancia: number })[];
+}
+/** Nombre para un punto cualquiera del mapa: el portal mas cercano o, si no hay, el pueblo. */
+export async function nombreDe(bases: Base[], p: LatLon): Promise<{ nombre: string; detalle: string }> {
+  const g = 0.0011, h = g / Math.cos((p[0] * Math.PI) / 180), k = 0.09; let mejor = { lejos: 110, nombre: 'Punto en el mapa', detalle: '' }, pueblo = { lejos: Infinity, n: '' };
+  for (const b of bases) {
+    for (const x of await b.todas<{ num: string; n: string; mun: string; la: number; lo: number }>('SELECT p.num,l.n,l.mun,p.la,p.lo FROM portales p JOIN lugares l ON l.id=p.calle WHERE p.la BETWEEN ? AND ? AND p.lo BETWEEN ? AND ?', [p[0] - g, p[0] + g, p[1] - h, p[1] + h])) { const d = metros(p, [x.la, x.lo]); if (d < mejor.lejos) mejor = { lejos: d, nombre: d < 25 ? `${x.n}, ${x.num}` : `Junto a ${x.n}, ${x.num}`, detalle: x.mun }; }
+    if (mejor.detalle) continue;
+    for (const x of await b.todas<{ n: string; la: number; lo: number }>("SELECT n,la,lo FROM lugares WHERE k IN ('pueblo','barrio') AND r<=4 AND la BETWEEN ? AND ? AND lo BETWEEN ? AND ?", [p[0] - k, p[0] + k, p[1] - k, p[1] + k])) { const d = metros(p, [x.la, x.lo]); if (d < pueblo.lejos) pueblo = { lejos: d, n: x.n }; }
+  }
+  return { nombre: mejor.nombre, detalle: mejor.detalle || (pueblo.n ? `Cerca de ${pueblo.n}` : 'Marcado en el mapa') };
+}

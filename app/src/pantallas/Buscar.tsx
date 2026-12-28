@@ -10,8 +10,8 @@ import { ahora, cambia, vuelve } from '../navega';
 import { escucha, hayDictado } from '../plataforma/dictado';
 const FILTROS: [string, string, string[]][] = [['todo', 'Todo', []], ['calles', 'Calles', ['calle', 'carretera', 'plaza']], ['tiendas', 'Tiendas', ['tienda']], ['empresas', 'Empresas', ['fabrica', 'empresa']], ['comer', 'Comer', ['comida']], ['salud', 'Salud', ['salud']]], EN_MARCHA = 2.5;
 let paraParada: ((s: Sitio) => void) | null = null; export const alElegirParada = (f: (s: Sitio) => void) => { paraParada = f; };
-const sitio = (l: Lugar): Sitio => ({ nombre: l.portal ? `${l.nombre}, ${l.portal}` : l.nombre, detalle: detalle(l), punto: l.punto, tipo: l.tipo });
-const detalle = (l: Lugar) => (['calle', 'carretera', 'pueblo', 'postal'].includes(l.tipo) ? (l.tipo === 'pueblo' ? 'Población' : l.municipio) : [TIPOS[l.tipo]?.nombre, l.direccion || l.municipio].filter(Boolean).join(', '));
+export const sitio = (l: Lugar): Sitio => ({ nombre: l.portal ? `${l.nombre}, ${l.portal}` : l.nombre, detalle: detalle(l), punto: l.punto, tipo: l.tipo });
+export const detalle = (l: Lugar) => (['calle', 'carretera', 'pueblo', 'postal'].includes(l.tipo) ? (l.tipo === 'pueblo' ? 'Población' : l.municipio) : [TIPOS[l.tipo]?.nombre, l.direccion || l.municipio].filter(Boolean).join(', '));
 
 export function Buscar({ para }: { para?: 'casa' | 'trabajo' | 'parada' | 'favorito' }) {
   const C = useTema(), i = useSafeAreaInsets(), [q, ponQ] = useState((globalThis as { rasanteBusca?: string }).rasanteBusca ?? ''), [res, ponRes] = useState<Lugar[] | null>(null), [filtro, ponFiltro] = useState('todo'), [portales, ponPortales] = useState<{ l: Lugar; n: { num: string; punto: [number, number] }[] } | null>(null), [oye, ponOye] = useState(false), [error, ponError] = useState(''), aqui = useEstado((e) => e.aqui), zonas = useEstado((e) => e.zonas), [acompanante, ponAcomp] = useState(false), caja = useRef<React.ElementRef<typeof TextInput>>(null), turno = useRef(0);

@@ -34,7 +34,7 @@ export function lectura(l: Lectura) { if (G) recibe(G.gps(l)); }
 async function recalcula(desde: LatLon, rumbo: number | null) {
   if (!V || V.recalculando) return; avisa({ recalculando: true });
   try {
-    const hechas = V.ruta.maniobras.filter((m) => m.clase === 'parada' && m.d < (G?.metros ?? 0)).length, quedan = V.paradas.slice(hechas), a = estado().ajustes, r = (await calcula(motor, [desde, ...quedan.map((p) => p.punto), V.destino.punto], V.opcion.estilo === 'corta' ? 'corta' : 'rapida', a.evitar, { rumbo }))[0]!;
+    const hechas = V.ruta.maniobras.filter((m) => m.clase === 'parada' && m.d < (G?.metros ?? 0)).length, quedan = V.paradas.slice(hechas), a = estado().ajustes, sitios = [desde, ...quedan.map((p) => p.punto), V.destino.punto], estilo = V.opcion.estilo === 'corta' ? 'corta' : 'rapida', r = (await calcula(motor, sitios, estilo, a.evitar, { rumbo }).catch((e) => { if (rumbo === null) throw e; return calcula(motor, sitios, estilo, a.evitar); }))[0]!;
     if (!V || !G) return; G = new Guia(r, copiloto(), { ritmo: a.ritmo, memoria: G, t: sim ? sim.t : Date.now() / 1000 }); avisa({ ruta: r, paradas: quedan, recalculando: false, aviso: null }); if (sim) sim.sigue(r);
   } catch { avisa({ recalculando: false, aviso: 'No encuentro camino por aquí' }); void habla(suelta('sin_ruta')); }
 }
@@ -44,7 +44,7 @@ const copiloto = () => { const { nivel, rally, caracter, avisoLimite } = estado(
 export async function empieza(o: { destino: Sitio; paradas: Sitio[]; opcion: Opcion; prueba?: boolean; sim?: OpcionesSim }) {
   await termina(); const r = o.opcion.ruta; G = new Guia(r, copiloto(), { saludo: true, ritmo: estado().ajustes.ritmo, t: o.prueba ? 0 : Date.now() / 1000 });
   V = { destino: o.destino, paradas: o.paradas, opcion: o.opcion, ruta: r, guia: G.reloj(0), recalculando: false, prueba: !!o.prueba, terminado: false, empezado: Date.now(), aviso: null }; recuerda(o.destino); avisa({});
-  if (o.prueba) { sim = new Simulacion(r, o.sim); sim.arranca(); } else { await gps.empieza(lectura); tic = setInterval(() => { if (G) recibe(G.reloj(Date.now() / 1000)); }, 1000); }
+  if (o.prueba) { sim = new Simulacion(r, o.sim ?? {}); sim.arranca(); } else { await gps.empieza(lectura); tic = setInterval(() => { if (G) recibe(G.reloj(Date.now() / 1000)); }, 1000); }
 }
 export async function termina() { if (tic) clearInterval(tic); tic = null; sim?.para(); sim = null; G = null; turno++; await voz.calla().catch(() => {}); await gps.termina().catch(() => {}); if (V) { V = { ...V, terminado: true }; oyentes.forEach((f) => f()); V = null; oyentes.forEach((f) => f()); } }
 export const silencio = () => { const m = !estado().ajustes.mudo; ajusta({ mudo: m }); if (m) void voz.calla(); };

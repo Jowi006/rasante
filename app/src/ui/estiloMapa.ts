@@ -8,7 +8,7 @@ const PUNTO: [string, string][] = [['comida', '#efb995'], ['salud', '#e8a09b'], 
 const an = (...p: number[]) => ['interpolate', ['exponential', 1.6], ['zoom'], ...p] as unknown as number;
 
 /** conduciendo: solo lo que sirve al volante (gasolineras, hospitales, estaciones, supermercados); tiendas y bares se ven con el coche parado. */
-export function estiloMapa(fuentes: FuenteMapa[], noche: boolean, letras: string, conduciendo = false): StyleSpecification {
+export function estiloMapa(fuentes: FuenteMapa[], noche: boolean, letras: string, conduciendo = false, sinSitios = false): StyleSpecification {
   const K = noche ? N : D, capas: LayerSpecification[] = [{ id: 'fondo', type: 'background', paint: { 'background-color': K.fondo } }], R = ['Overpass Regular'], F = ['Overpass SemiBold'];
   const de = (f: (s: string) => LayerSpecification[]) => fuentes.forEach((z) => capas.push(...f(z.id)));
   const c = (v: number[]) => ['in', ['get', 'c'], ['literal', v]] as never, vacio = ['literal', [1, 0]] as unknown as number[]; void vacio;
@@ -36,8 +36,8 @@ export function estiloMapa(fuentes: FuenteMapa[], noche: boolean, letras: string
   const T = { 'text-color': K.letra, 'text-halo-color': K.halo, 'text-halo-width': 1.6 }, TS = { ...T, 'text-color': K.letraSuave };
   de((s) => [
     { id: `portales-${s}`, type: 'symbol', source: s, 'source-layer': 'portales', minzoom: 16.4, layout: { 'text-field': ['get', 'n'], 'text-font': R, 'text-size': 12.5, 'text-padding': 3 }, paint: TS },
-    { id: `puntos-c-${s}`, type: 'circle', source: s, 'source-layer': 'puntos', minzoom: 14, filter: ['<=', ['get', 'r'], conduciendo ? ['step', ['zoom'], 2, 16, 3] : ['step', ['zoom'], 2, 15, 4, 16.2, 9]] as never, paint: { 'circle-radius': an(14, 3, 18, 6), 'circle-color': ['match', ['get', 'k'], ...PUNTO.flat(), '#a9b4bf'] as never, 'circle-stroke-color': K.halo, 'circle-stroke-width': 1.6 } },
-    { id: `puntos-${s}`, type: 'symbol', source: s, 'source-layer': 'puntos', minzoom: 14, filter: ['<=', ['get', 'r'], conduciendo ? ['step', ['zoom'], 2, 16, 3] : ['step', ['zoom'], 2, 15, 4, 16.2, 9]] as never, layout: { 'text-field': ['get', 'n'], 'text-font': R, 'text-size': 13, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 0.75, 'text-max-width': 9, 'symbol-sort-key': ['get', 'r'], 'text-optional': true }, paint: T },
+    ...(sinSitios ? [] : [{ id: `puntos-c-${s}`, type: 'circle', source: s, 'source-layer': 'puntos', minzoom: 14, filter: ['<=', ['get', 'r'], conduciendo ? ['step', ['zoom'], 2, 16, 3] : ['step', ['zoom'], 2, 15, 4, 16.2, 9]] as never, paint: { 'circle-radius': an(14, 3, 18, 6), 'circle-color': ['match', ['get', 'k'], ...PUNTO.flat(), '#a9b4bf'] as never, 'circle-stroke-color': K.halo, 'circle-stroke-width': 1.6 } },
+    { id: `puntos-${s}`, type: 'symbol', source: s, 'source-layer': 'puntos', minzoom: 14, filter: ['<=', ['get', 'r'], conduciendo ? ['step', ['zoom'], 2, 16, 3] : ['step', ['zoom'], 2, 15, 4, 16.2, 9]] as never, layout: { 'text-field': ['get', 'n'], 'text-font': R, 'text-size': 13, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 0.75, 'text-max-width': 9, 'symbol-sort-key': ['get', 'r'], 'text-optional': true }, paint: T }] as LayerSpecification[]),
     { id: `nombres-${s}`, type: 'symbol', source: s, 'source-layer': 'vias', minzoom: 13, filter: ['all', ['has', 'n'], ['<=', ['get', 'c'], 9]] as never, layout: { 'symbol-placement': 'line', 'text-field': ['get', 'n'], 'text-font': R, 'text-size': an(13, 11, 18, 15.5), 'symbol-spacing': 360, 'text-padding': 4 }, paint: T },
     { id: `refs-${s}`, type: 'symbol', source: s, 'source-layer': 'vias', minzoom: 8, filter: ['all', ['has', 'ref'], ['<=', ['get', 'c'], 5]] as never, layout: { 'symbol-placement': 'line', 'text-field': ['get', 'ref'], 'text-font': F, 'text-size': 12, 'symbol-spacing': 420, 'text-rotation-alignment': 'viewport', 'text-pitch-alignment': 'viewport', 'text-padding': 12 }, paint: { ...T, 'text-halo-width': 2.4 } },
     { id: `lugares-${s}`, type: 'symbol', source: s, 'source-layer': 'lugares', filter: ['all', ['!', ['in', ['get', 'k'], ['literal', ['locality', 'isolated_dwelling']]]], ['step', ['zoom'], true, 15.4, ['!', ['in', ['get', 'k'], ['literal', ['city', 'town', 'village']]]]]] as never, layout: { 'text-field': ['get', 'n'], 'text-font': ['match', ['get', 'k'], 'city', ['literal', F], 'town', ['literal', F], ['literal', R]] as never, 'text-size': an(6, ['match', ['get', 'k'], 'city', 15, 'town', 12.5, 11] as never, 14, ['match', ['get', 'k'], 'city', 23, 'town', 19, 'village', 16, 14] as never), 'text-max-width': 8, 'text-padding': 6, 'symbol-sort-key': ['match', ['get', 'k'], 'city', 0, 'town', 1, 'village', 2, 4] as never }, paint: { ...T, 'text-halo-width': 2 } },
@@ -48,6 +48,15 @@ export function estiloMapa(fuentes: FuenteMapa[], noche: boolean, letras: string
 /** Ancho del coche en pantalla segun el zoom, como visto desde un dron. De cerca, algo mayor que uno de verdad; de lejos no baja de 14 puntos, para no perderlo.
  *  En la foto, de 240 puntos, el coche visto por detras ocupa 107. ratio: puntos de la foto por cada punto de pantalla (en el movil, 1). */
 const ANCHO_COCHE = [12, 14, 16, 19, 19, 40, 22, 150];
+/** Lo mismo, en puntos de pantalla, para el coche que se queda quieto mientras se mueve el mapa. */
+export function anchoCoche(zoom: number): number { const A = ANCHO_COCHE; if (zoom <= A[0]!) return A[1]!; for (let i = 2; i < A.length; i += 2) if (zoom <= A[i]!) { const a = A[i - 2]!, k = (1.6 ** (zoom - a) - 1) / (1.6 ** (A[i]! - a) - 1); return A[i - 1]! + (A[i + 1]! - A[i - 1]!) * k; } return A[A.length - 1]!; }
+/** Los sitios que se pueden tocar en el mapa de inicio. Salen del buscador, asi que estan todos los negocios. */
+export function pinturaSitios(noche: boolean) {
+  const K = noche ? N : D;
+  return { circulo: { 'circle-radius': an(11, 4.5, 15, 6.5, 18, 9), 'circle-color': ['match', ['get', 'k'], ...PUNTO.flat(), '#a9b4bf'] as never, 'circle-stroke-color': K.halo, 'circle-stroke-width': 1.8 },
+    letras: { 'text-field': ['get', 'n'], 'text-font': ['Overpass Regular'], 'text-size': 13, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 0.85, 'text-max-width': 9, 'symbol-sort-key': ['get', 'r'], 'text-optional': true } as never,
+    tinta: { 'text-color': K.letra, 'text-halo-color': K.halo, 'text-halo-width': 1.6 }, elegido: { 'circle-radius': 11, 'circle-color': noche ? '#edf1f4' : '#26323d', 'circle-stroke-color': '#a9c7e4', 'circle-stroke-width': 5 } };
+}
 export const tamanoCoche = (ratio: number) => an(...ANCHO_COCHE.map((x, i) => (i % 2 ? (x * ratio) / 107 : x)));
 export function pinturaRuta(noche: boolean) {
   const K = noche ? N : D;

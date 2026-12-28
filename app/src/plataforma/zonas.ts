@@ -3,7 +3,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import * as Viejo from 'expo-file-system/legacy';
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import { CATALOGO } from '../config';
-import { INCLUIDA } from './incluida';
+import { INCLUIDA, INCLUIDA_VERSION } from './incluida';
 import { DENTRO, FORMATO, type InfoZona, type Zona, type ZonaCatalogo } from './zonas.tipos';
 import { recargaMotor } from './motor';
 // Zonas en el movil. Cada una es un archivo .db en documentos/zonas; las piezas de rutas se sacan a documentos/rutas.
@@ -18,7 +18,10 @@ async function zona(id: string): Promise<Zona | null> {
 }
 export async function instaladas(): Promise<Zona[]> {
   Z().create({ intermediates: true, idempotent: true }); R().create({ intermediates: true, idempotent: true });
-  if (INCLUIDA && !new File(Z(), 'alava.db').exists && !new File(Z(), 'alava.quitada').exists) { const a = await Asset.fromModule(INCLUIDA).downloadAsync(); new File(a.localUri!).copySync(new File(Z(), 'alava.db')); await despliega('alava'); }
+  // la zona de dentro cambia con la aplicacion: si es otra, se vuelve a poner, salvo que la haya quitado o tenga ya la comunidad entera
+  const marca = new File(Z(), `alava.v${INCLUIDA_VERSION}`), dentro = new File(Z(), 'alava.db');
+  if (INCLUIDA && dentro.exists && !marca.exists) { await cierra('alava'); for (const s of ['', '-wal', '-shm']) { const f = new File(Z(), `alava.db${s}`); if (f.exists) f.delete(); } }
+  if (INCLUIDA && !dentro.exists && !new File(Z(), 'alava.quitada').exists) { const a = await Asset.fromModule(INCLUIDA).downloadAsync(); new File(a.localUri!).copySync(new File(Z(), 'alava.db')); await despliega('alava'); if (!marca.exists) marca.create(); }
   const o: Zona[] = []; for (const f of Z().list()) if (f instanceof File && f.name.endsWith('.db')) { const z = await zona(f.name.slice(0, -3)); if (z) o.push(z); } return o.sort((a, b) => a.info.nombre.localeCompare(b.info.nombre));
 }
 /** Saca las piezas de rutas del paquete y las borra de dentro, para no guardarlas dos veces. */

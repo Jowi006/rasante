@@ -6,9 +6,9 @@ import { puntoEn } from '../nucleo/geo';
 import type { LatLon, Ruta } from '../nucleo/tipos';
 export const PonLetras = createContext('');
 /** El dibujo del mapa con las zonas que hay cerca. Solo cambia si cambian las zonas o el dia y la noche. */
-export function useEstilo(cerca: LatLon | null, conduciendo = false) {
+export function useEstilo(cerca: LatLon | null, conduciendo = false, sinSitios = false) {
   const T = useTema(), letras = useContext(PonLetras), zonas = useEstado((e) => e.zonas), ids = zonas.filter((z) => { if (!cerca) return true; const [a, b, c, d] = z.info.caja, m = 0.5; return cerca[1] > a - m && cerca[1] < c + m && cerca[0] > b - m && cerca[0] < d + m; }).map((z) => z.info.id).join();
-  return useMemo(() => estiloMapa(zonas.filter((z) => ids.split(',').includes(z.info.id)).map((z) => z.fuente), T.noche, letras, conduciendo), [ids, T.noche, letras, conduciendo]);
+  return useMemo(() => estiloMapa(zonas.filter((z) => ids.split(',').includes(z.info.id)).map((z) => z.fuente), T.noche, letras, conduciendo, sinSitios), [ids, T.noche, letras, conduciendo, sinSitios]);
 }
 const linea = (r: Ruta, a: number, b: number, paso = 4): [number, number][] => { const c: [number, number][] = []; for (let x = a; x < b; x += paso) { const p = puntoEn(r.puntos, r.acum, x); c.push([p[1], p[0]]); } const p = puntoEn(r.puntos, r.acum, b); c.push([p[1], p[0]]); return c; };
 /** La ruta en trozos: los rectos con el dibujo original y cada curva aparte, con su numero, para pintarla de su color. */

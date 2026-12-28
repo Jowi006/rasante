@@ -12,11 +12,11 @@ export interface Estado {
   limite: number | null; via: Via; actual: Nota | null; siguientes: Nota[]; pasado: boolean;
   situacion: 'ruta' | 'fuera' | 'sinSenal' | 'llegada'; hablar: Frase | null; recalcular: { desde: LatLon; rumbo: number | null } | null;
 }
-export const GUIA = { lejos: 32, lecturasFuera: 3, sinSenal: 3.5, olvido: 150, entreRecalculos: 10, entreAvisosFuera: 45, meta: 28, sobreLimite: 5, sobreLimiteTanto: 0.07, segundosSobreLimite: 3, entreAvisosLimite: 90 };
+export const GUIA = { lejos: 26, pegado: 11, torcido: 50, lecturasFuera: 2, sinSenal: 3.5, olvido: 150, entreRecalculos: 5, entreAvisosFuera: 45, meta: 28, sobreLimite: 5, sobreLimiteTanto: 0.07, segundosSobreLimite: 3, entreAvisosLimite: 90 };
 
 export class Guia {
   readonly ruta: Ruta; readonly notas: Nota[]; private a: AjustesCopiloto; private loc: Locutor; private ritmo: number;
-  private d = 0; private v = 0; private t = 0; private ultima = -1e9; private fuera = 0; private pos: LatLon; private rum = 0;
+  private d = 0; private v = 0; private t = 0; private ultima = -1e9; private fuera = 0; private lejos = 0; private baile = 4; private sospecha = 0; private pos: LatLon; private rum = 0;
   private ultRecalculo = -1e9; private ultAvisoFuera = -1e9; private cola: Frase[] = []; private sinSenal = false; private llegado = false;
   private limEntrada: number | null = null; private desdeLimite = -1; private ultLimite = -1e9; private veces = { fuera: 0, limite: 0 };
   constructor(ruta: Ruta, a: AjustesCopiloto, op: { ritmo?: number; saludo?: boolean; t?: number; memoria?: Guia } = {}) {
@@ -35,11 +35,14 @@ export class Guia {
     this.v = primera ? v : this.v + (v - this.v) * Math.min(1, dt / 0.8);
     if (this.sinSenal) { this.sinSenal = false; if (l.t - this.ultima > 25) this.cola.push(suelta('con_senal')); }
     // se busca cerca de donde ibamos; si no aparece, en toda la ruta
-    const margen = Math.max(GUIA.lejos, l.precision * 1.6), hueco = l.t - this.ultima, atras = primera ? 0 : 40, delante = primera ? this.ruta.total : 120 + Math.max(this.v, 8) * hueco * 1.8;
+    const margen = Math.max(GUIA.lejos, Math.min(60, l.precision * 1.5)), hueco = l.t - this.ultima, atras = primera ? 0 : 40, delante = primera ? this.ruta.total : 120 + Math.max(this.v, 8) * hueco * 1.8;
     let q = proyecta(this.ruta.puntos, this.ruta.acum, p, Math.max(0, this.d - atras), Math.min(this.ruta.total, this.d + delante));
     const alReves = l.rumbo !== null && this.v > 4 && q.lejos < margen && Math.abs(giro(q.rumbo, l.rumbo)) > 120;
     if ((q.lejos > margen || alReves) && this.fuera >= 1) { const g = proyecta(this.ruta.puntos, this.ruta.acum, p, 0, this.ruta.total); if (g.lejos < margen * 0.6 && (l.rumbo === null || this.v < 4 || Math.abs(giro(g.rumbo, l.rumbo)) < 60)) q = g; }
-    const mal = q.lejos > margen || (alReves && Math.abs(giro(q.rumbo, l.rumbo!)) > 120);
+    // Pasarse un giro se nota antes en otras cosas que en los metros: separado de la ruta (mas de lo que suele bailar hoy la senal) y mirando a otro lado, sin avanzar por ella o alejandose
+    const pega = Math.max(GUIA.pegado, l.precision * 0.9, this.baile * 2.4), separado = this.v > 3 && l.precision < 25 && q.lejos > pega, torcido = separado && l.rumbo !== null && Math.abs(giro(q.rumbo, l.rumbo)) > GUIA.torcido;
+    const raro = separado && hueco < 3 && !primera && (q.d - this.d < this.v * hueco * 0.3 || q.lejos > this.lejos + 2); this.sospecha = raro ? this.sospecha + 1 : 0; if (!separado) this.baile += (q.lejos - this.baile) * 0.08; this.lejos = q.lejos;
+    const mal = q.lejos > margen || torcido || this.sospecha >= 2 || (alReves && Math.abs(giro(q.rumbo, l.rumbo!)) > 120);
     this.t = l.t; this.ultima = l.t; let recalcular: Estado['recalcular'] = null;
     if (mal) {
       this.fuera++; this.pos = p; if (l.rumbo !== null && this.v > 1.5) this.rum = l.rumbo;
