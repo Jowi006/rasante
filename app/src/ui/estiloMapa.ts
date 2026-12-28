@@ -45,6 +45,10 @@ export function estiloMapa(fuentes: FuenteMapa[], noche: boolean, letras: string
   return { version: 8, glyphs: letras, sources: Object.fromEntries(fuentes.map((f) => [f.id, { type: 'vector', ...(f.url ? { url: f.url } : { tiles: f.tiles!, minzoom: 5, maxzoom: 14 }), attribution: '© OpenStreetMap' }])) as StyleSpecification['sources'], layers: capas };
 }
 /** Pintura de la ruta: azul, y cada curva con el color de su dureza. */
+/** Ancho del coche en pantalla segun el zoom, como visto desde un dron. De cerca, algo mayor que uno de verdad; de lejos no baja de 14 puntos, para no perderlo.
+ *  En la foto, de 240 puntos, el coche visto por detras ocupa 107. ratio: puntos de la foto por cada punto de pantalla (en el movil, 1). */
+const ANCHO_COCHE = [12, 14, 16, 19, 19, 40, 22, 150];
+export const tamanoCoche = (ratio: number) => an(...ANCHO_COCHE.map((x, i) => (i % 2 ? (x * ratio) / 107 : x)));
 export function pinturaRuta(noche: boolean) {
   const K = noche ? N : D;
   return { borde: { 'line-color': K.rutaBorde, 'line-width': an(7, 3.4, 12, 7, 16, 14, 19, 50) }, otra: { 'line-color': noche ? '#6d7b88' : '#b4c0ca', 'line-width': an(7, 3, 12, 6, 16, 12) },

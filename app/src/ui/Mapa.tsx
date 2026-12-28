@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { Camera, GeoJSONSource, Images, Layer, Map as MapaNativo, type CameraRef } from '@maplibre/maplibre-react-native';
-import { pinturaRuta } from './estiloMapa';
+import { pinturaRuta, tamanoCoche } from './estiloMapa';
 import { fotogramas, FOTOGRAMAS } from '../coches';
 import type { PropsMapa } from './Mapa.tipos';
 // Mapa del movil, con MapLibre Native. Tiene que verse igual que Mapa.web.tsx, que es el que sale en las fotos de referencia.
@@ -21,6 +21,6 @@ export function Mapa(p: PropsMapa) {
     <GeoJSONSource id="otras" data={p.otras ?? VACIO}><Layer id="r-otras" type="line" beforeId="ancla-ruta" layout={L} paint={P.otra} /></GeoJSONSource>
     <GeoJSONSource id="ruta" data={p.ruta ?? VACIO}><Layer id="r-borde" type="line" beforeId="ancla-ruta" layout={L} paint={P.borde} /><Layer id="r-linea" type="line" beforeId="ancla-ruta" layout={{ 'line-cap': 'butt', 'line-join': 'round' }} paint={P.linea} /></GeoJSONSource>
     <GeoJSONSource id="destino" data={punto(p.destino)}><Layer id="r-destino" type="circle" paint={{ 'circle-radius': 10, 'circle-color': p.noche ? '#edf1f4' : '#26323d', 'circle-stroke-color': '#cfe3c4', 'circle-stroke-width': 5 }} /></GeoJSONSource>
-    <GeoJSONSource id="coche" data={p.coche ? punto([p.coche.lon, p.coche.lat], `${juego}-${f}`) : VACIO}><Layer id="r-coche" type="symbol" layout={{ 'icon-image': ['get', 'i'], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-rotation-alignment': 'viewport', 'icon-pitch-alignment': 'viewport', 'icon-size': 1 }} /></GeoJSONSource>
+    <GeoJSONSource id="coche" data={p.coche ? punto([p.coche.lon, p.coche.lat], `${juego}-${f}`) : VACIO}><Layer id="r-coche" type="symbol" layout={{ 'icon-image': ['get', 'i'], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-rotation-alignment': 'viewport', 'icon-pitch-alignment': 'viewport', 'icon-size': tamanoCoche(1) }} /></GeoJSONSource>
   </MapaNativo>;
 }

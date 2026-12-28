@@ -37,6 +37,7 @@ const P = {
   '19-tu-coche': async (n) => { const p = await abre(); await boton(p, 'Coche').click(); await p.waitForTimeout(900); await F(p, n); await p.context().close(); },
   '20-ajustes': async (n) => { const p = await abre(); await boton(p, 'Ajustes').click(); await p.waitForTimeout(500); await F(p, n); await p.getByText('Qué significa cada nota').click(); await p.waitForTimeout(400); await F(p, '21-las-notas'); await p.context().close(); },
   '22-favoritos': async (n) => { const p = await abre(); await boton(p, 'Favoritos').click(); await p.waitForTimeout(400); await F(p, n); await p.context().close(); },
+  '24-coche-de-cerca': async (n) => { const p = await abre(); await aRutas(p); await conduce(p, ('/(Derecha|Izquierda) [123]\\n[^\\n]*\\n(1[0-9]0|90)\\nm/')); await p.mouse.move(195, 600); for (let i = 0; i < 12; i++) { await p.mouse.wheel(0, -120); await p.waitForTimeout(80); } await quieto(p, 1200); await F(p, n); await p.context().close(); },
   '23-inicio-noche': async (n) => { const p = await abre({ ajustes: { noche: 'noche' } }); await F(p, n); await p.context().close(); },
 };
 for (const [n, f] of Object.entries(P)) if (!solo || solo.some((s) => n.startsWith(s))) try { await f(n); } catch (e) { fallos++; console.log('NO', n, String(e.message).split('\n')[0]); }
