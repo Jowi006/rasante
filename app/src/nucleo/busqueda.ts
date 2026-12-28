@@ -14,8 +14,18 @@ export const CATEGORIAS: { id: string; nombre: string; tipos: string[]; palabras
   { id: 'salud', nombre: 'Hospitales', tipos: ['salud'], palabras: ['hospital', 'farmacia', 'medico', 'urgencias', 'ambulatorio'] },
   { id: 'aparcamiento', nombre: 'Aparcamientos', tipos: ['aparcamiento'], palabras: ['parking', 'aparcamiento', 'aparcar'] },
   { id: 'dormir', nombre: 'Hoteles', tipos: ['dormir'], palabras: ['hotel', 'hostal', 'camping', 'dormir'] },
-  { id: 'carga', nombre: 'Puntos de carga', tipos: ['carga'], palabras: ['cargador', 'enchufe', 'electrolinera'] },
+  { id: 'carga', nombre: 'Cargadores', tipos: ['carga'], palabras: ['cargador', 'enchufe', 'electrolinera'] },
 ];
+/** Entre las gasolineras hay talleres y puntos de carga mal apuntados: por el nombre se sabe lo que son. */
+const CARGA = /charging|recarga|el[eé]ctrica|pulse|wenea|zunder|powerdot|tesla|iberdrola|ionity|endesa|wallbox|^edp$|^acciona/i, TALLER = /taller|frenos|recambio|carrocer|gara[jg]e|\bmotor\b|\bauto\b|centroauto|^auto-|car service|concesionari|mercedes|^itv\b|transportes|lavado|racing/i;
+export const tipoReal = (k: string, n: string): string => (k !== 'gasolinera' ? k : CARGA.test(n) ? 'carga' : TALLER.test(n) ? 'empresa' : k);
+/** «CRED PORTAL DE CASTILLA» o «E.S. RUIZ, S.A.» son nombres de papeles: se ensenan como los diria una persona. */
+export function nombreClaro(k: string, n: string): string {
+  if (k !== 'gasolinera') return n; let x = n.replace(/^(?:repsol\s+)?cred\s+/i, '').replace(/^(?:station servicio|estaciones de servicio|estaci[oó]n de servicio|estacion servicio|station|eess|e\.?\s?s\.?)(?:\s+|(?<=\.))/i, '').replace(/(?:,\s*|\s+)S\.?\s?[AL]\.?\s*$/i, '').replace(/[\s,]+$/, '').trim() || 'Gasolinera';
+  if (x.length > (x === n ? 4 : 3) && x === x.toUpperCase()) x = x.toLowerCase().replace(/(^|[\s.\-])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()).replace(/ (De|Del|La|Los|Las|El|Y) /g, (y) => y.toLowerCase());
+  return /gasolin|repsol|cepsa|moeve|\bbp\b|shell|avia|galp|petronor|petroprix|ballenoil|plen|eroski|carrefour|beroil|campsa|low ?cost|total/i.test(x) ? x : `Gasolinera ${x}`;
+}
+const conMezcla = (t: string[]) => (t.some((x) => x === 'carga' || x === 'empresa') && !t.includes('gasolinera') ? [...t, 'gasolinera'] : t);
 const VACIAS = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'en', 'y', 'a', 'al', 'calle', 'numero', 'num', 'n']);
 const COLS = 'l.id,l.n,l.otros,l.k,l.mun,l.dir,l.la,l.lo,l.r,l.np';
 
@@ -50,12 +60,13 @@ export async function busca(bases: Base[], escrito: string, cerca: LatLon | null
   const { texto, numero } = separaNumero(escrito), norm = normaliza(texto), fon = fonetica(norm); if (fon.replace(/ /g, '').length < 2) return [];
   const palabras = fon.split(' ').filter((p) => !VACIAS.has(p)), base = palabras.length ? palabras : fon.split(' '), out: Lugar[] = [];
   // trigramas de palabras enteras; los de palabras vacias no aportan
-  const tri = base.flatMap((p) => trigramas(p)).slice(0, 28), corta = !tri.length, tipos = op.tipos?.length ? ` AND l.k IN (${op.tipos.map((t) => `'${t.replace(/\W/g, '')}'`).join(',')})` : '';
+  const tri = base.flatMap((p) => trigramas(p)).slice(0, 28), corta = !tri.length, tipos = op.tipos?.length ? ` AND l.k IN (${conMezcla(op.tipos).map((t) => `'${t.replace(/\W/g, '')}'`).join(',')})` : '';
   for (const b of bases) {
     const filas = corta
       ? await b.todas<Fila>(`SELECT ${COLS} FROM lugares l WHERE l.n LIKE ?${tipos} ORDER BY l.r LIMIT 60`, [`${texto.trim()}%`])
       : await b.todas<Fila>(`SELECT ${COLS} FROM busca JOIN lugares l ON l.id=busca.rowid WHERE busca MATCH ?${tipos} ORDER BY busca.rank LIMIT 400`, [tri.map((t) => `"${t}"`).join(' OR ')]);
     for (const f of filas) {
+      f.k = tipoReal(f.k, f.n); if (op.tipos?.length && !op.tipos.includes(f.k)) continue;
       const punto: LatLon = [f.la, f.lo], lejos = cerca ? metros(cerca, punto) : 0, q = fon.split(' '), mun = [...fonetica(normaliza(f.mun)).split(' '), ...(PALABRAS_DE[f.k] ?? [])];
       let p = 0; [f.n, ...(f.otros?.split('|') ?? [])].forEach((n, i) => {
         const ns = fonetica(normaliza(n)).split(' ').filter(Boolean); let v = parecido(q, ns, mun) - (i ? 0.015 : 0); const utiles = ns.filter((x) => !VACIAS.has(x)).length || 1;
@@ -63,7 +74,7 @@ export async function busca(bases: Base[], escrito: string, cerca: LatLon | null
       });
       if (p < 0.6) continue;
       p += (6 - f.r) * 0.012 + (f.k === 'pueblo' ? 0.06 : f.k === 'calle' ? 0.02 : 0) - (cerca ? Math.min(0.14, Math.log10(1 + lejos / 1000) * 0.055) : 0) + (numero && f.np ? 0.05 : 0) + (op.prefiere?.includes(f.k) ? 0.1 : 0);
-      out.push({ clave: `${b.zona}/${f.id}`, zona: b.zona, id: f.id, nombre: f.n, tipo: f.k, municipio: f.mun, direccion: f.dir ?? '', punto, portales: f.np, lejos, puntos: p });
+      out.push({ clave: `${b.zona}/${f.id}`, zona: b.zona, id: f.id, nombre: nombreClaro(f.k, f.n), tipo: f.k, municipio: f.mun, direccion: f.dir ?? '', punto, portales: f.np, lejos, puntos: p });
     }
   }
   out.sort((a, b) => b.puntos - a.puntos); const tope = (out[0]?.puntos ?? 0) - 0.34, lista = sinRepetir(out.filter((x) => x.puntos >= tope)).slice(0, op.maximo ?? 20);
@@ -86,11 +97,11 @@ export async function portalesDe(b: Base, calle: number): Promise<{ num: string;
 }
 /** Lo mas cercano de una categoria: se va abriendo el circulo hasta tener bastantes. */
 export async function cercaDe(bases: Base[], tipos: string[], c: LatLon, maximo = 20): Promise<Lugar[]> {
-  const lista = tipos.map((t) => `'${t.replace(/\W/g, '')}'`).join(',');
+  const lista = conMezcla(tipos).map((t) => `'${t.replace(/\W/g, '')}'`).join(',');
   for (const km of [2, 8, 30, 90]) {
     const g = km / 111, h = g / Math.cos((c[0] * Math.PI) / 180), out: Lugar[] = [];
     for (const b of bases) for (const f of await b.todas<Fila>(`SELECT ${COLS} FROM lugares l WHERE l.k IN (${lista}) AND l.la BETWEEN ? AND ? AND l.lo BETWEEN ? AND ? LIMIT 3000`, [c[0] - g, c[0] + g, c[1] - h, c[1] + h])) {
-      const punto: LatLon = [f.la, f.lo]; out.push({ clave: `${b.zona}/${f.id}`, zona: b.zona, id: f.id, nombre: f.n, tipo: f.k, municipio: f.mun, direccion: f.dir ?? '', punto, portales: 0, lejos: metros(c, punto), puntos: 1 });
+      f.k = tipoReal(f.k, f.n); if (!tipos.includes(f.k)) continue; const punto: LatLon = [f.la, f.lo]; out.push({ clave: `${b.zona}/${f.id}`, zona: b.zona, id: f.id, nombre: nombreClaro(f.k, f.n), tipo: f.k, municipio: f.mun, direccion: f.dir ?? '', punto, portales: 0, lejos: metros(c, punto), puntos: 1 });
     }
     if (out.length >= Math.min(maximo, 8) || km === 90) return sinRepetir(out.sort((a, b) => a.lejos - b.lejos)).slice(0, maximo);
   }
@@ -102,9 +113,11 @@ export function categoriaDe(q: string): string[] | null { const n = normaliza(q)
 /** Los sitios de un trozo de mapa, los mas importantes primero. caja: oeste, sur, este, norte. */
 export const EN_MAPA = ['gasolinera', 'carga', 'tienda', 'comida', 'fabrica', 'empresa', 'salud', 'dormir', 'cultura', 'deporte', 'aparcamiento', 'transporte', 'servicio'];
 export async function enCaja(bases: Base[], [o, s, e, n]: [number, number, number, number], tipos: string[], op: { maximo?: number; importancia?: number } = {}): Promise<(Lugar & { importancia: number })[]> {
-  const lista = (tipos.length ? tipos : EN_MAPA).map((t) => `'${t.replace(/\W/g, '')}'`).join(','), max = op.maximo ?? 300, out: (Lugar & { importancia: number })[] = [], c: LatLon = [(s + n) / 2, (o + e) / 2];
-  for (const b of bases) for (const f of await b.todas<Fila>(`SELECT ${COLS} FROM lugares l WHERE l.k IN (${lista}) AND l.la BETWEEN ? AND ? AND l.lo BETWEEN ? AND ? AND l.r<=? ORDER BY l.r,(l.id*7919)%9973 LIMIT ${max}`, [s, n, o, e, op.importancia ?? 9]))
-    out.push({ clave: `${b.zona}/${f.id}`, zona: b.zona, id: f.id, nombre: f.n, tipo: f.k, municipio: f.mun, direccion: f.dir ?? '', punto: [f.la, f.lo], portales: 0, lejos: metros(c, [f.la, f.lo]), puntos: 1, importancia: f.r });
+  const lista = (tipos.length ? conMezcla(tipos) : EN_MAPA).map((t) => `'${t.replace(/\W/g, '')}'`).join(','), max = op.maximo ?? 300, out: (Lugar & { importancia: number })[] = [], c: LatLon = [(s + n) / 2, (o + e) / 2];
+  for (const b of bases) for (const f of await b.todas<Fila>(`SELECT ${COLS} FROM lugares l WHERE l.k IN (${lista}) AND l.la BETWEEN ? AND ? AND l.lo BETWEEN ? AND ? AND l.r<=? ORDER BY l.r,(l.id*7919)%9973 LIMIT ${max}`, [s, n, o, e, op.importancia ?? 9])) {
+    f.k = tipoReal(f.k, f.n); if (tipos.length && !tipos.includes(f.k)) continue;
+    out.push({ clave: `${b.zona}/${f.id}`, zona: b.zona, id: f.id, nombre: nombreClaro(f.k, f.n), tipo: f.k, municipio: f.mun, direccion: f.dir ?? '', punto: [f.la, f.lo], portales: 0, lejos: metros(c, [f.la, f.lo]), puntos: 1, importancia: f.r });
+  }
   return sinRepetir(out.sort((a, b) => a.importancia - b.importancia)).slice(0, max) as (Lugar & { importancia: number })[];
 }
 /** Nombre para un punto cualquiera del mapa: el portal mas cercano o, si no hay, el pueblo. */

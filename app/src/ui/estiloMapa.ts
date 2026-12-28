@@ -1,5 +1,7 @@
 import type { LayerSpecification, StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
-import { DUREZA } from './tema';
+import type { Dureza } from '../nucleo/tipos';
+/** Las curvas dibujadas en el mapa. El mapa conserva sus colores suaves aunque la interfaz los lleve vivos: lo pidio asi. */
+const DUREZA: Record<Dureza, string> = { 1: '#e8a09b', 2: '#efb995', 3: '#efd594', 4: '#c3daa6', 5: '#a6d3c8', 6: '#c6cedb' };
 // El dibujo del mapa. Cada zona descargada es una fuente; todas usan las mismas capas.
 export interface FuenteMapa { id: string; url?: string; tiles?: string[] }
 const D = { fondo: '#eef1ee', bosque: '#dbe6d8', parque: '#d8e6d0', monte: '#e4ebdf', campo: '#eeecdf', arena: '#f3ead0', casco: '#e9ebec', poligono: '#e6e7ec', agua: '#bcd4e6', edificio: '#dde2e6', borde: '#ccd4d9', via: '#ffffff', viaMayor: '#fdf6e3', autopista: '#f8e3c4', autopistaBorde: '#dcb98a', pista: '#d5d1c2', tren: '#c3c9ce', letra: '#3c4955', letraSuave: '#6b7986', halo: '#ffffff', ruta: '#8fb1d2', rutaBorde: '#54687b', limite: '#b9b3c6' };

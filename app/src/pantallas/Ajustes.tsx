@@ -1,10 +1,10 @@
-import React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Icono } from '../ui/Icono';
 import { Boton, Ficha, Fila, Interruptor, Pagina, Selector, T } from '../ui/piezas';
-import { TIPOS, useTema } from '../ui/tema';
+import { LETRA, TIPOS, useTema } from '../ui/tema';
 import { recta, type Dibujo } from '../ui/flecha';
-import { ajusta, cambiaFavorito, useEstado } from '../estado/tienda';
+import { ajusta, cambiaFavorito, estado, pon, useEstado } from '../estado/tienda';
 import { ve, vuelve } from '../navega';
 import { VERSION } from '../config';
 import { irA } from './Inicio';
@@ -23,16 +23,18 @@ export function Notas() {
   return <Pagina titulo="Las notas" alVolver={vuelve}><ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 30 }}>
     {N.map(([n, g, t]) => <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 70, borderBottomWidth: 1, borderColor: C.linea }}><Ficha t={54} dibujo={arco(n % 2 ? g : -g)} dureza={n} /><T t={25} peso="fuerte" style={{ width: 20 }}>{n}</T><T t={18} style={{ flex: 1 }}>{t}</T></View>)}
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 74 }}><Ficha t={54} dibujo={recta(-88)} fondo="#1f2d3a" tinta="#fff" /><T t={18} style={{ flex: 1 }}>En tarjeta azul: un desvío. Hay que girar para llegar.</T></View>
-    <View style={{ backgroundColor: C.aviso, borderRadius: 14, padding: 16, marginTop: 6 }}><T t={17}>El número describe la forma de la curva, no la velocidad a la que tomarla. Mandan siempre las señales.</T></View>
+    <View style={{ backgroundColor: C.aviso, borderRadius: 7, padding: 16, marginTop: 6 }}><T t={17}>El número describe la forma de la curva, no la velocidad a la que tomarla. Mandan siempre las señales.</T></View>
     <T t={19} peso="fuerte" style={{ marginTop: 24, marginBottom: 4 }}>Las palabras</T>{P.map(([a, b]) => <View key={a} style={{ flexDirection: 'row', gap: 12, paddingVertical: 8 }}><T t={17} peso="fuerte" style={{ width: 138 }}>{a}</T><T t={17} style={{ flex: 1 }}>{b}</T></View>)}
-    <View style={{ backgroundColor: C.papel, borderRadius: 14, padding: 16, marginTop: 14, gap: 6 }}><T t={17} peso="fuerte">«Cien. Derecha cuatro, larga e izquierda dos, cierra.»</T><T t={17} medio>A cien metros, curva media y larga a la derecha. Pegada, otra muy marcada a la izquierda que se va cerrando.</T></View>
+    <View style={{ backgroundColor: C.papel, borderRadius: 7, padding: 16, marginTop: 14, gap: 6 }}><T t={17} peso="fuerte">«Cien. Derecha cuatro, larga e izquierda dos, cierra.»</T><T t={17} medio>A cien metros, curva media y larga a la derecha. Pegada, otra muy marcada a la izquierda que se va cerrando.</T></View>
   </ScrollView></Pagina>;
 }
 export function Favoritos() {
-  const C = useTema(), f = useEstado((e) => e.favoritos), casa = useEstado((e) => e.casa), trabajo = useEstado((e) => e.trabajo);
+  const C = useTema(), f = useEstado((e) => e.favoritos), casa = useEstado((e) => e.casa), trabajo = useEstado((e) => e.trabajo), marcha = useEstado((e) => (e.aqui?.velocidad ?? 0) > 2.5), [nombre, ponNombre] = useState<{ k: string; t: string } | null>(null);
   return <Pagina titulo="Favoritos" alVolver={vuelve} pie={<Boton icono="mas" alPulsar={() => ve({ p: 'buscar', para: 'favorito' })}>Añadir un sitio</Boton>}><ScrollView showsVerticalScrollIndicator={false}>
-    <Fila icono="casa" fondo={C.bruma} titulo="Casa" detalle={casa ? casa.nombre : 'Sin poner'} alPulsar={() => (casa ? irA(casa) : ve({ p: 'buscar', para: 'casa' }))} derecha={cambia({ f: () => ve({ p: 'buscar', para: 'casa' }) })} /><Fila icono="curro" fondo={C.salvia} titulo="Trabajo" detalle={trabajo ? trabajo.nombre : 'Sin poner'} alPulsar={() => (trabajo ? irA(trabajo) : ve({ p: 'buscar', para: 'trabajo' }))} derecha={cambia({ f: () => ve({ p: 'buscar', para: 'trabajo' }) })} />
-    {f.map((s, k) => <Fila key={`${s.punto}`} icono={TIPOS[s.tipo]?.icono ?? 'estrella'} fondo={TIPOS[s.tipo]?.[C.noche ? 'noche' : 'dia'] ?? C.apagado} titulo={s.nombre} detalle={s.detalle} alPulsar={() => irA(s)} final={k === f.length - 1} derecha={<Pressable accessibilityRole="button" accessibilityLabel={`Quitar ${s.nombre}`} hitSlop={8} onPress={() => cambiaFavorito(s)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}><Icono de="basura" color={C.medio} /></Pressable>} />)}{f.length ? null : <T t={17} medio style={{ marginTop: 18 }}>Guarda aquí los sitios a los que vas a menudo.</T>}
+    <Fila icono="casa" fondo={C.casa} titulo="Casa" detalle={casa ? casa.nombre : 'Sin poner'} alPulsar={() => (casa ? irA(casa) : ve({ p: 'buscar', para: 'casa' }))} derecha={cambia({ f: () => ve({ p: 'buscar', para: 'casa' }) })} /><Fila icono="curro" fondo={C.trabajo} titulo="Trabajo" detalle={trabajo ? trabajo.nombre : 'Sin poner'} alPulsar={() => (trabajo ? irA(trabajo) : ve({ p: 'buscar', para: 'trabajo' }))} derecha={cambia({ f: () => ve({ p: 'buscar', para: 'trabajo' }) })} />
+    {f.map((s, k) => { const edita = nombre?.k === `${s.punto}`, guardaNombre = () => { const n = nombre?.t.trim(); if (n) pon({ favoritos: estado().favoritos.map((x) => (x === s ? { ...s, nombre: n, propio: true, detalle: n === s.nombre || s.propio ? s.detalle : [s.nombre, s.detalle].filter(Boolean).join(', ') } : x)) }); ponNombre(null); };
+      return edita ? <View key={`${s.punto}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', paddingVertical: 10 }}><TextInput autoFocus value={nombre!.t} onChangeText={(t) => ponNombre({ k: nombre!.k, t })} onSubmitEditing={guardaNombre} accessibilityLabel="Nombre del sitio" placeholder="Casa de mi tío" placeholderTextColor={C.medio} allowFontScaling={false} style={{ flex: 1, height: 52, borderRadius: 7, borderWidth: 1.5, borderColor: C.tinta, backgroundColor: C.papel, paddingHorizontal: 12, fontFamily: LETRA.media, fontSize: 18, color: C.tinta, outlineStyle: 'none' } as object} /><Boton alto={52} alPulsar={guardaNombre} style={{ paddingHorizontal: 16 }}>Listo</Boton></View>
+        : <Fila key={`${s.punto}`} icono={TIPOS[s.tipo]?.icono ?? 'estrella'} fondo={TIPOS[s.tipo]?.[C.noche ? 'noche' : 'dia'] ?? C.apagado} titulo={s.nombre} detalle={s.detalle} alPulsar={() => irA(s)} final={k === f.length - 1} derecha={<View style={{ flexDirection: 'row' }}>{marcha ? null : <Pressable accessibilityRole="button" accessibilityLabel={`Cambiar el nombre de ${s.nombre}`} onPress={() => ponNombre({ k: `${s.punto}`, t: s.nombre })} style={{ width: 44, height: 48, alignItems: 'center', justifyContent: 'center' }}><Icono de="lapiz" color={C.medio} /></Pressable>}<Pressable accessibilityRole="button" accessibilityLabel={`Quitar ${s.nombre}`} onPress={() => cambiaFavorito(s)} style={{ width: 44, height: 48, alignItems: 'center', justifyContent: 'center' }}><Icono de="basura" color={C.medio} /></Pressable></View>} />; })}{f.length ? null : <T t={17} medio style={{ marginTop: 18 }}>Guarda aquí los sitios a los que vas a menudo.</T>}
   </ScrollView></Pagina>;
 }
 const cambia = ({ f }: { f: () => void }) => <Pressable accessibilityRole="button" onPress={f} hitSlop={8} style={{ height: 48, justifyContent: 'center' }}><T t={16} peso="media">Cambiar</T></Pressable>;

@@ -104,6 +104,7 @@ sigue.wav;"Sigue recto.";"claro y tranquilo";12
 sin_senal.wav;"Sin señal. Sigo de memoria.";"claro y tranquilo";27
 con_senal.wav;"Vuelve la señal.";"claro y tranquilo";16
 recalculo.wav;"Recalculo.";"claro y tranquilo";10
+en_parada.wav;"Parada hecha. Cuando quieras, seguimos.";"claro y tranquilo";39
 sin_ruta.wav;"No encuentro camino por aquí.";"claro y tranquilo";29
 serio_vamos1.wav;"Empezamos.";"serio y tranquilo";10
 serio_vamos2.wav;"En marcha.";"serio y tranquilo";10
@@ -129,4 +130,4 @@ gracioso_meta1.wav;"Hemos llegado. Las propinas, al copiloto.";"socarrón, con m
 gracioso_meta2.wav;"Fin del viaje. Ya puedes aplaudir.";"socarrón, con media sonrisa";34
 gracioso_limite1.wav;"Esto es una carretera, no un tramo. Más despacio.";"socarrón, con media sonrisa";49
 gracioso_limite2.wav;"Que las señales también cuentan. Afloja.";"socarrón, con media sonrisa";40
-TOTAL;130 frases;;2572
+TOTAL;131 frases;;2611

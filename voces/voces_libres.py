@@ -36,8 +36,10 @@ class Motor:
 def main():
     F = [r for r in csv.reader(open(AQUI / "frases.csv", encoding="utf-8-sig"), delimiter=";")][1:-1]; solo = sys.argv[2].split(",") if len(sys.argv) > 2 else list(VOCES); M = {}
     for c in solo:
-        nombre, car, mot, voz, r, tono, k = VOCES[c]; q = 2 ** (tono / 12); m = M[mot] = M.get(mot) or Motor(mot); D = DEST / c; D.mkdir(parents=True, exist_ok=True); s = 0; seg = {}
+        nombre, car, mot, voz, r, tono, k = VOCES[c]; q = 2 ** (tono / 12); m = M[mot] = M.get(mot) or Motor(mot); D = DEST / c; D.mkdir(parents=True, exist_ok=True); s = 0; seg = json.loads((D / "voz.json").read_text("utf8"))["segundos"] if "--faltan" in sys.argv else {}
         for a, t, *_ in F:
-            i = a[:-4]; x, hz = m.di(texto(i, t), voz, r / q if mot == "kokoro" else r * q); x = resample_poly(x, 1000, round(1000 * q)) if tono else x; x = acaba(x, hz, k); sf.write(D / f"{i}.mp3", x, HZ, format="MP3", bitrate_mode="CONSTANT", compression_level=.6); s += len(x) / HZ; seg[i] = round(len(x) / HZ, 2)
+            i = a[:-4]
+            if i in seg: continue
+            x, hz = m.di(texto(i, t), voz, r / q if mot == "kokoro" else r * q); x = resample_poly(x, 1000, round(1000 * q)) if tono else x; x = acaba(x, hz, k); sf.write(D / f"{i}.mp3", x, HZ, format="MP3", bitrate_mode="CONSTANT", compression_level=.6); s += len(x) / HZ; seg[i] = round(len(x) / HZ, 2)
         (D / "voz.json").write_text(json.dumps({"nombre": nombre, "caracter": car, "modelo": mot, "segundos": seg}, ensure_ascii=False, indent=1), "utf8"); print(c, len(F), "frases,", round(s), "s,", round(sum(f.stat().st_size for f in D.glob("*.mp3")) / 1e6, 1), "MB", flush=True)
 if __name__ == "__main__": main()

@@ -12,21 +12,26 @@ export interface Estado {
   limite: number | null; via: Via; actual: Nota | null; siguientes: Nota[]; pasado: boolean;
   situacion: 'ruta' | 'fuera' | 'sinSenal' | 'llegada'; hablar: Frase | null; recalcular: { desde: LatLon; rumbo: number | null } | null;
 }
-export const GUIA = { lejos: 26, pegado: 11, torcido: 50, lecturasFuera: 2, sinSenal: 3.5, olvido: 150, entreRecalculos: 5, entreAvisosFuera: 45, meta: 28, sobreLimite: 5, sobreLimiteTanto: 0.07, segundosSobreLimite: 3, entreAvisosLimite: 90 };
+export const GUIA = { lejos: 26, pegado: 11, torcido: 50, lecturasFuera: 2, sinSenal: 3.5, olvido: 150, entreRecalculos: 5, entreAvisosFuera: 45, meta: 28, sobreLimite: 5, sobreLimiteTanto: 0.07, segundosSobreLimite: 3, entreAvisosLimite: 90, junto: 80, pararse: 35, antes: 150 };   // junto: metros alrededor de una parada (o del destino) donde salirse de la linea es normal: se entra a repostar o a aparcar
 
 export class Guia {
   readonly ruta: Ruta; readonly notas: Nota[]; private a: AjustesCopiloto; private loc: Locutor; private ritmo: number;
   private d = 0; private v = 0; private t = 0; private ultima = -1e9; private fuera = 0; private lejos = 0; private baile = 4; private sospecha = 0; private pos: LatLon; private rum = 0;
   private ultRecalculo = -1e9; private ultAvisoFuera = -1e9; private cola: Frase[] = []; private sinSenal = false; private llegado = false;
+  private paradas: { d: number; punto: LatLon }[]; private hechas = 0;
   private limEntrada: number | null = null; private desdeLimite = -1; private ultLimite = -1e9; private veces = { fuera: 0, limite: 0 };
   constructor(ruta: Ruta, a: AjustesCopiloto, op: { ritmo?: number; saludo?: boolean; t?: number; memoria?: Guia } = {}) {
     this.ruta = ruta; this.a = a; this.ritmo = op.ritmo ?? 1; this.notas = notasDe(ruta, a); this.loc = new Locutor(ruta, this.notas, a, this.ritmo); this.pos = ruta.puntos[0]!; this.rum = rumboEn(ruta.puntos, ruta.acum, 5); this.t = op.t ?? 0;
+    this.paradas = ruta.maniobras.filter((m) => m.clase === 'parada').map((m) => ({ d: m.d, punto: puntoEn(ruta.puntos, ruta.acum, m.d) }));
     if (op.saludo) this.cola.push(suceso('vamos', a.caracter, Math.floor(ruta.total)));
     if (op.memoria) { const m = op.memoria; this.ultRecalculo = m.ultRecalculo; this.ultAvisoFuera = m.ultAvisoFuera; this.ultLimite = m.ultLimite; this.veces = m.veces; this.loc.libreEn = m.loc.libreEn; this.v = m.v; this.ultima = m.ultima; }
   }
   /** Avisa de que se ha terminado de hablar antes o despues de lo calculado. */
   callado(t: number) { this.loc.libreEn = t; }
   get metros() { return this.d; }
+  /** Cuantas paradas de esta ruta ya se han hecho. */
+  get paradasHechas() { return this.hechas; }
+  private paradaHecha() { const x = this.paradas[this.hechas++]!; this.d = Math.max(this.d, x.d); this.fuera = 0; this.sospecha = 0; this.cola.push(suelta('en_parada')); }
 
   gps(l: Lectura): Estado {
     const p: LatLon = [l.lat, l.lon], dt = Math.max(0.05, l.t - this.t), primera = this.ultima < -1e8;
@@ -36,13 +41,20 @@ export class Guia {
     if (this.sinSenal) { this.sinSenal = false; if (l.t - this.ultima > 25) this.cola.push(suelta('con_senal')); }
     // se busca cerca de donde ibamos; si no aparece, en toda la ruta
     const margen = Math.max(GUIA.lejos, Math.min(60, l.precision * 1.5)), hueco = l.t - this.ultima, atras = primera ? 0 : 40, delante = primera ? this.ruta.total : 120 + Math.max(this.v, 8) * hueco * 1.8;
-    let q = proyecta(this.ruta.puntos, this.ruta.acum, p, Math.max(0, this.d - atras), Math.min(this.ruta.total, this.d + delante));
+    // hasta no hacer la parada no se mira mas alla: muchas veces se vuelve por la misma calle
+    const prox = this.paradas[this.hechas], ult = this.paradas[this.hechas - 1], desde = ult?.d ?? 0, tope = prox ? Math.min(this.ruta.total, prox.d + 5) : this.ruta.total;
+    let q = proyecta(this.ruta.puntos, this.ruta.acum, p, Math.max(desde, this.d - atras), Math.min(tope, this.d + delante));
     const alReves = l.rumbo !== null && this.v > 4 && q.lejos < margen && Math.abs(giro(q.rumbo, l.rumbo)) > 120;
-    if ((q.lejos > margen || alReves) && this.fuera >= 1) { const g = proyecta(this.ruta.puntos, this.ruta.acum, p, 0, this.ruta.total); if (g.lejos < margen * 0.6 && (l.rumbo === null || this.v < 4 || Math.abs(giro(g.rumbo, l.rumbo)) < 60)) q = g; }
+    if ((q.lejos > margen || alReves) && this.fuera >= 1) { const g = proyecta(this.ruta.puntos, this.ruta.acum, p, desde, tope); if (g.lejos < margen * 0.6 && (l.rumbo === null || this.v < 4 || Math.abs(giro(g.rumbo, l.rumbo)) < 60)) q = g; }
     // Pasarse un giro se nota antes en otras cosas que en los metros: separado de la ruta (mas de lo que suele bailar hoy la senal) y mirando a otro lado, sin avanzar por ella o alejandose
     const pega = Math.max(GUIA.pegado, l.precision * 0.9, this.baile * 2.4), separado = this.v > 3 && l.precision < 25 && q.lejos > pega, torcido = separado && l.rumbo !== null && Math.abs(giro(q.rumbo, l.rumbo)) > GUIA.torcido;
     const raro = separado && hueco < 3 && !primera && (q.d - this.d < this.v * hueco * 0.3 || q.lejos > this.lejos + 2); this.sospecha = raro ? this.sospecha + 1 : 0; if (!separado) this.baile += (q.lejos - this.baile) * 0.08; this.lejos = q.lejos;
     const mal = q.lejos > margen || torcido || this.sospecha >= 2 || (alReves && Math.abs(giro(q.rumbo, l.rumbo!)) > 120);
+    if (prox) { const ya = !mal && prox.d - q.d < 12, lejosDe = metros(p, prox.punto); if (ya || (prox.d - this.d < GUIA.antes && ((mal && this.fuera >= 1 && lejosDe < GUIA.junto) || (this.v < 1 && lejosDe < GUIA.pararse)))) { this.t = l.t; this.ultima = l.t; this.paradaHecha(); this.pos = p; if (l.rumbo !== null && this.v > 1.5) this.rum = l.rumbo; return this.estado('ruta', null); } }
+    // en la parada se entra, se maniobra y se sale: mientras no se aleje, ni avisos ni rutas nuevas
+    if (mal && ult && this.d < ult.d + GUIA.junto && metros(p, ult.punto) < GUIA.junto) { this.t = l.t; this.ultima = l.t; this.fuera = 0; this.sospecha = 0; this.pos = p; if (l.rumbo !== null && this.v > 1.5) this.rum = l.rumbo; return this.estado('ruta', null); }
+    // aparcar cerca del destino es haber llegado
+    if (mal && this.ruta.total - this.d < GUIA.antes && metros(p, this.ruta.puntos[this.ruta.puntos.length - 1]!) < GUIA.junto * 0.75) { this.t = l.t; this.ultima = l.t; this.fuera = 0; this.d = this.ruta.total; this.pos = p; return this.estado('ruta', null); }
     this.t = l.t; this.ultima = l.t; let recalcular: Estado['recalcular'] = null;
     if (mal) {
       this.fuera++; this.pos = p; if (l.rumbo !== null && this.v > 1.5) this.rum = l.rumbo;
@@ -61,7 +73,7 @@ export class Guia {
     const sin = t - this.ultima; if (sin < GUIA.sinSenal || this.ultima < -1e8) return this.estado(this.situ(), null);
     const tunel = this.ruta.tramos.some((x) => x.tunel && x.fin > this.d - 20 && x.ini < this.d + 90);
     if (!this.sinSenal) { this.sinSenal = true; if (!tunel) this.cola.push(suelta('sin_senal')); this.limEntrada = tramoEn(this.ruta, this.d).limite; this.d += this.v * Math.min(sin - dt, 5); }
-    if (this.fuera < GUIA.lecturasFuera && (tunel || sin < 90)) { const l = tramoEn(this.ruta, this.d).limite, k = l && this.limEntrada ? Math.min(1.35, Math.max(0.6, l / this.limEntrada)) : 1; this.d = Math.min(this.ruta.total - 5, this.d + this.v * k * dt); this.pos = puntoEn(this.ruta.puntos, this.ruta.acum, this.d); this.rum = rumboEn(this.ruta.puntos, this.ruta.acum, this.d, 6); }
+    if (this.fuera < GUIA.lecturasFuera && (tunel || sin < 90)) { const l = tramoEn(this.ruta, this.d).limite, k = l && this.limEntrada ? Math.min(1.35, Math.max(0.6, l / this.limEntrada)) : 1; this.d = Math.min(this.ruta.total - 5, this.paradas[this.hechas]?.d ?? Infinity, this.d + this.v * k * dt); this.pos = puntoEn(this.ruta.puntos, this.ruta.acum, this.d); this.rum = rumboEn(this.ruta.puntos, this.ruta.acum, this.d, 6); }
     return this.estado('sinSenal', null);
   }
   private situ(): Estado['situacion'] { return this.llegado ? 'llegada' : this.fuera >= GUIA.lecturasFuera ? 'fuera' : this.sinSenal ? 'sinSenal' : 'ruta'; }

@@ -15,6 +15,7 @@ import { PonLetras } from './ui/mapaComun';
 import { Bienvenida, Inicio } from './pantallas/Inicio';
 import { MapaInicio } from './pantallas/MapaInicio';
 import { Buscar } from './pantallas/Buscar';
+import { Encargo } from './pantallas/Encargo';
 import { Rutas } from './pantallas/Rutas';
 import { Salida } from './pantallas/Salida';
 import { Conducir } from './pantallas/Conducir';
@@ -34,9 +35,9 @@ export default function App() {
   }, []);
   useEffect(() => { if (!listo || x.p === 'bienvenida' || x.p === 'conducir') return; let fin: (() => void) | null = null, vivo = true; void mira((l) => pon({ aqui: { punto: [l.lat, l.lon], velocidad: l.velocidad ?? 0 } }, false)).then((f) => (vivo ? (fin = f) : f())).catch(() => {}); return () => { vivo = false; fin?.(); }; }, [listo, x.p === 'bienvenida', x.p === 'conducir']);
   const noche = useMemo(() => (modo === 'auto' ? (aqui ? esDeNoche(aqui.punto[0], aqui.punto[1], Date.now()) : sistema === 'dark') : modo === 'noche'), [modo, aqui, sistema, min]), T = noche ? NOCHE : DIA;
-  if (!letras || !listo || !mapa) return <View style={{ flex: 1, backgroundColor: '#f4f6f7' }} />;
+  if (!letras || !listo || !mapa) return <View style={{ flex: 1, backgroundColor: '#0e1116' }} />;
   const S = () => { switch (x.p) {
-    case 'bienvenida': return <Bienvenida />; case 'inicio': return <Inicio />; case 'buscar': return <Buscar para={x.para} />; case 'elige': return <MapaInicio grande para={x.para} />; case 'rutas': return <Rutas key={`${x.destino.punto}-${x.paradas.length}`} destino={x.destino} paradas={x.paradas} />; case 'salida': return <Salida />; case 'conducir': return <Conducir />;
+    case 'bienvenida': return <Bienvenida />; case 'inicio': return <Inicio />; case 'buscar': return <Buscar para={x.para} titulo={x.titulo} />; case 'encargo': return <Encargo key={x.sigue ? 'sigue' : 'nuevo'} texto={x.texto} oir={x.oir} sigue={x.sigue} />; case 'elige': return <MapaInicio grande para={x.para} titulo={x.titulo} />; case 'rutas': return <Rutas key={[...x.paradas, x.destino].map((s) => s.punto).join('-')} destino={x.destino} paradas={x.paradas} estilo={x.estilo} />; case 'salida': return <Salida />; case 'conducir': return <Conducir />;
     case 'llegada': return <Llegada destino={x.destino} metros={x.metros} />; case 'mapas': return <Mapas />; case 'voces': return <Voces />; case 'coche': return <TuCoche />; case 'notas': return <Notas />; case 'ajustes': return <Ajustes />; case 'favoritos': return <Favoritos />; case 'licencias': return <Licencias />; } };
   return <SafeAreaProvider><Bordes><CTema.Provider value={T}><PonLetras.Provider value={mapa}><StatusBar style={noche ? 'light' : 'dark'} /><View style={{ flex: 1, backgroundColor: T.fondo }}>{S()}</View></PonLetras.Provider></CTema.Provider></Bordes></SafeAreaProvider>;
 }

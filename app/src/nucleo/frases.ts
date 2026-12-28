@@ -26,13 +26,15 @@ for (let n = 1; n <= 8; n++) CATALOGO[`rot${n}`] = `En la rotonda, ${ORD[n]} sal
 Object.assign(CATALOGO, {
   larga: 'larga', corta: 'corta', abre: 'abre', cierra: 'cierra', hacia: 'hacia', cruce: 'Atención, cruce.', rot0: 'Atención, rotonda.', rot_vuelta: 'En la rotonda, cambio de sentido', luego_rot: 'y enseguida, rotonda.',
   vuelta: 'cambia de sentido cuando puedas', incorpora: 'incorpórate con cuidado', ferri: 'Atención, embarque del ferri.', ahora_sal: 'Sal ahora.', sigue: 'Sigue recto.', sin_senal: 'Sin señal. Sigo de memoria.', con_senal: 'Vuelve la señal.',
-  recalculo: 'Recalculo.', sin_ruta: 'No encuentro camino por aquí.',
+  recalculo: 'Recalculo.', en_parada: 'Parada hecha. Cuando quieras, seguimos.', sin_ruta: 'No encuentro camino por aquí.',
   serio_vamos1: 'Empezamos.', serio_vamos2: 'En marcha.', serio_fuera1: 'Nos hemos salido. Busco otro camino.', serio_fuera2: 'Cambio de ruta.', serio_meta1: 'Hemos llegado.', serio_meta2: 'Destino.', serio_limite1: 'Atención al límite.', serio_limite2: 'Vas por encima del límite.',
   animado_vamos1: '¡Vamos allá!', animado_vamos2: '¡Listos, a rodar!', animado_fuera1: 'Nada, por aquí también se llega. Busco camino.', animado_fuera2: 'Tranquilo, lo arreglo ahora mismo.', animado_meta1: '¡Hemos llegado! Buen viaje.', animado_meta2: '¡Ya estamos! Bien hecho.', animado_limite1: 'Aflojamos un poquito.', animado_limite2: 'Un poco más suave, vamos bien.',
   gracioso_vamos1: 'Cinturón puesto y manos al volante. Vamos.', gracioso_vamos2: 'Arrancamos. Yo canto, tú conduces.', gracioso_fuera1: 'Ese desvío no lo tenía apuntado. Busco otro.', gracioso_fuera2: 'Vale, turismo improvisado. Recalculo.', gracioso_meta1: 'Hemos llegado. Las propinas, al copiloto.', gracioso_meta2: 'Fin del viaje. Ya puedes aplaudir.', gracioso_limite1: 'Esto es una carretera, no un tramo. Más despacio.', gracioso_limite2: 'Que las señales también cuentan. Afloja.',
 });
 export type Suceso = 'vamos' | 'fuera' | 'meta' | 'limite';
 export const suceso = (que: Suceso, c: Caracter, vez: number): Frase => ({ piezas: [p(`${c}_${que}${(vez % 2) + 1}`)], clave: que, prioridad: que === 'limite' ? 1 : 3 });
+/** Lo que contesta al decirle un viaje. Lo lee la voz del movil, porque lleva nombres. */
+export const viajeDicho = (destino: string, paradas: string[]): Frase => ({ piezas: [nombre(`Vamos a ${destino}${paradas.length ? `, pasando por ${paradas.length > 1 ? `${paradas.slice(0, -1).join(', ')} y ${paradas[paradas.length - 1]}` : paradas[0]}` : ''}.`)], clave: 'viaje', prioridad: 2 });
 export const suelta = (id: string, prioridad = 2): Frase => ({ piezas: [p(id)], clave: id, prioridad });
 
 export function piezasDeCurva(c: Curva, metros: number, unida = false): Pieza[] {

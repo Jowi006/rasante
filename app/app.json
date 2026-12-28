@@ -1,13 +1,13 @@
 {
   "expo": {
-    "name": "Rasante", "slug": "rasante", "version": "0.1.0", "orientation": "default", "userInterfaceStyle": "automatic", "scheme": "rasante", "backgroundColor": "#f4f6f7",
+    "name": "Rasante", "slug": "rasante", "version": "0.2.0", "orientation": "default", "userInterfaceStyle": "automatic", "scheme": "rasante", "backgroundColor": "#0e1116",
     "icon": "./assets/icono/icono.png",
     "ios": { "supportsTablet": true, "bundleIdentifier": "es.rasante.copiloto", "infoPlist": { "UIBackgroundModes": ["location", "audio"], "ITSAppUsesNonExemptEncryption": false, "NSLocationWhenInUseUsageDescription": "Rasante necesita saber dónde estás para guiarte. Tu ubicación no sale del móvil.", "NSLocationAlwaysAndWhenInUseUsageDescription": "Así puede seguir guiándote con la pantalla apagada. Tu ubicación no sale del móvil.", "NSMicrophoneUsageDescription": "Para decir el destino en voz alta.", "NSSpeechRecognitionUsageDescription": "Para entender el destino que dices." } },
-    "android": { "package": "es.rasante.copiloto", "adaptiveIcon": { "foregroundImage": "./assets/icono/frente.png", "monochromeImage": "./assets/icono/mono.png", "backgroundColor": "#a9c7e4" }, "predictiveBackGestureEnabled": false, "allowBackup": false,
+    "android": { "package": "es.rasante.copiloto", "adaptiveIcon": { "foregroundImage": "./assets/icono/frente.png", "monochromeImage": "./assets/icono/mono.png", "backgroundColor": "#0e1116" }, "predictiveBackGestureEnabled": false, "allowBackup": false,
       "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_LOCATION", "POST_NOTIFICATIONS", "RECORD_AUDIO", "INTERNET"], "blockedPermissions": ["android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.SYSTEM_ALERT_WINDOW", "android.permission.ACCESS_BACKGROUND_LOCATION"] },
     "web": { "bundler": "metro", "output": "single", "favicon": "./assets/icono/icono.png" },
     "plugins": [
-      ["expo-splash-screen", { "image": "./assets/icono/portada.png", "imageWidth": 132, "backgroundColor": "#f4f6f7", "dark": { "image": "./assets/icono/portada.png", "backgroundColor": "#1f2830" } }],
+      ["expo-splash-screen", { "image": "./assets/icono/portada.png", "imageWidth": 132, "backgroundColor": "#0e1116", "dark": { "image": "./assets/icono/portada.png", "backgroundColor": "#0e1116" } }],
       ["expo-location", { "isAndroidForegroundServiceEnabled": true, "isAndroidBackgroundLocationEnabled": false, "isIosBackgroundLocationEnabled": true }],
       ["expo-build-properties", { "android": { "minSdkVersion": 26, "packagingOptions": { "pickFirst": ["**/libc++_shared.so"] } }, "ios": { "deploymentTarget": "16.4" } }],
       ["expo-speech-recognition", { "microphonePermission": "Para decir el destino en voz alta.", "speechRecognitionPermission": "Para entender el destino que dices." }],

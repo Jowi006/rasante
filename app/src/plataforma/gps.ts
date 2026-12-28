@@ -17,6 +17,6 @@ export async function mira(f: (l: Lectura) => void): Promise<() => void> { if (!
 export async function empieza(f: (l: Lectura) => void): Promise<void> {
   oyente = f; ultima = 0; desfase = Infinity; directa?.remove(); directa = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, entrega).catch(() => null);
   await Location.startLocationUpdatesAsync(TAREA, { accuracy: Location.Accuracy.BestForNavigation, activityType: Location.ActivityType.AutomotiveNavigation, timeInterval: 1000, distanceInterval: 0, pausesUpdatesAutomatically: false, showsBackgroundLocationIndicator: true,
-    foregroundService: { notificationTitle: 'Rasante te está guiando', notificationBody: 'Toca para volver al mapa', notificationColor: '#a9c7e4', killServiceOnDestroy: true } });
+    foregroundService: { notificationTitle: 'Rasante te está guiando', notificationBody: 'Toca para volver al mapa', notificationColor: '#f0142f', killServiceOnDestroy: true } }).catch((e) => { console.log('gps de fondo', e); if (!directa) throw e; });   // sin el de fondo se puede ir igual con la pantalla encendida
 }
 export async function termina(): Promise<void> { oyente = null; directa?.remove(); directa = null; if (await Location.hasStartedLocationUpdatesAsync(TAREA).catch(() => false)) await Location.stopLocationUpdatesAsync(TAREA); }

@@ -5,12 +5,13 @@ import type { Caracter, LatLon, Nivel } from '../nucleo/tipos';
 import { EVITAR, type Evitar } from '../nucleo/peticion';
 import type { Zona } from '../plataforma/zonas.tipos';
 // Todo lo que se recuerda entre un dia y otro. Vive solo en el movil.
-export interface Sitio { nombre: string; detalle: string; punto: LatLon; tipo: string }
+/** propio: el nombre se lo ha puesto la persona («Casa de mi tío»); la direccion va en el detalle. */
+export interface Sitio { nombre: string; detalle: string; punto: LatLon; tipo: string; propio?: boolean }
 export interface Ajustes {
   visto: boolean; nivel: Nivel; rally: boolean; caracter: Caracter; avisoLimite: boolean; semaforo: boolean; noche: 'auto' | 'dia' | 'noche';
   voz: { paquete: string | null; movil: string | null }; ritmo: number; volumen: number; bajarMusica: boolean; mudo: boolean; coche: { modelo: string; color: string }; evitar: Evitar; norteArriba: boolean; colores: boolean; viento: boolean;
 }
-export const DE_FABRICA: Ajustes = { visto: false, nivel: 'normal', rally: true, caracter: 'serio', avisoLimite: true, semaforo: true, noche: 'auto', voz: { paquete: null, movil: null }, ritmo: 1.05, volumen: 1, bajarMusica: true, mudo: false, coche: { modelo: 'compacto', color: 'azul' }, evitar: EVITAR, norteArriba: false, colores: true, viento: true };
+export const DE_FABRICA: Ajustes = { visto: false, nivel: 'normal', rally: true, caracter: 'serio', avisoLimite: true, semaforo: true, noche: 'auto', voz: { paquete: null, movil: null }, ritmo: 1.05, volumen: 1, bajarMusica: true, mudo: false, coche: { modelo: 'compacto', color: 'rojo' }, evitar: EVITAR, norteArriba: false, colores: true, viento: true };
 export interface Estado { listo: boolean; ajustes: Ajustes; casa: Sitio | null; trabajo: Sitio | null; favoritos: Sitio[]; recientes: Sitio[]; coches: CocheMio[]; zonas: Zona[]; aqui: { punto: LatLon; velocidad: number } | null }
 let E: Estado = { listo: false, ajustes: DE_FABRICA, casa: null, trabajo: null, favoritos: [], recientes: [], coches: [], zonas: [], aqui: null };
 const oyentes = new Set<() => void>(); let reloj: ReturnType<typeof setTimeout> | null = null;
