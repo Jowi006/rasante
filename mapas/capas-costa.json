@@ -1,0 +1,19 @@
+{
+  "layers": {
+    "verde":     {"minzoom": 9, "maxzoom": 14, "simplify_below": 14, "simplify_level": 0.0002, "simplify_ratio": 2, "filter_below": 13, "filter_area": 0.6, "combine_polygons_below": 13},
+    "agua":      {"minzoom": 5, "maxzoom": 14, "simplify_below": 13, "simplify_level": 0.0002, "simplify_ratio": 2, "filter_below": 12, "filter_area": 0.5},
+    "rios":      {"minzoom": 9, "maxzoom": 14, "simplify_below": 13, "simplify_level": 0.0002},
+    "edificios": {"minzoom": 14, "maxzoom": 14},
+    "limites":   {"minzoom": 5, "maxzoom": 14, "simplify_below": 13, "simplify_level": 0.0005},
+    "vias":      {"minzoom": 5, "maxzoom": 14, "simplify_below": 13, "simplify_level": 0.0001, "simplify_ratio": 2, "z_order_ascending": true},
+    "lugares":   {"minzoom": 5, "maxzoom": 14},
+    "puntos":    {"minzoom": 13, "maxzoom": 14},
+    "portales":  {"minzoom": 14, "maxzoom": 14},
+    "mar":       {"minzoom": 5, "maxzoom": 14, "source": "coastline/water_polygons.shp", "write_to": "agua", "simplify_below": 13, "simplify_level": 0.0002, "simplify_ratio": 2, "filter_below": 12, "filter_area": 0.5}
+  },
+  "settings": {
+    "minzoom": 5, "maxzoom": 14, "basezoom": 14, "include_ids": false, "compress": "gzip",
+    "name": "Rasante", "version": "1", "description": "Mapa de Rasante. Datos de OpenStreetMap (ODbL)",
+    "metadata": {"attribution": "© colaboradores de OpenStreetMap"}
+  }
+}

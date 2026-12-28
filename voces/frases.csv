@@ -1,0 +1,132 @@
+﻿archivo;frase;tono;caracteres
+m30.wav;"Treinta.";"dato seco, sin entonar el final";8
+en30.wav;"En treinta metros,";"claro, dejando la frase abierta";18
+m40.wav;"Cuarenta.";"dato seco, sin entonar el final";9
+en40.wav;"En cuarenta metros,";"claro, dejando la frase abierta";19
+m50.wav;"Cincuenta.";"dato seco, sin entonar el final";10
+en50.wav;"En cincuenta metros,";"claro, dejando la frase abierta";20
+m60.wav;"Sesenta.";"dato seco, sin entonar el final";8
+en60.wav;"En sesenta metros,";"claro, dejando la frase abierta";18
+m80.wav;"Ochenta.";"dato seco, sin entonar el final";8
+en80.wav;"En ochenta metros,";"claro, dejando la frase abierta";18
+m100.wav;"Cien.";"dato seco, sin entonar el final";5
+en100.wav;"En cien metros,";"claro, dejando la frase abierta";15
+m120.wav;"Ciento veinte.";"dato seco, sin entonar el final";14
+en120.wav;"En ciento veinte metros,";"claro, dejando la frase abierta";24
+m150.wav;"Ciento cincuenta.";"dato seco, sin entonar el final";17
+en150.wav;"En ciento cincuenta metros,";"claro, dejando la frase abierta";27
+m200.wav;"Doscientos.";"dato seco, sin entonar el final";11
+en200.wav;"En doscientos metros,";"claro, dejando la frase abierta";21
+m250.wav;"Doscientos cincuenta.";"dato seco, sin entonar el final";21
+en250.wav;"En doscientos cincuenta metros,";"claro, dejando la frase abierta";31
+m300.wav;"Trescientos.";"dato seco, sin entonar el final";12
+en300.wav;"En trescientos metros,";"claro, dejando la frase abierta";22
+m400.wav;"Cuatrocientos.";"dato seco, sin entonar el final";14
+en400.wav;"En cuatrocientos metros,";"claro, dejando la frase abierta";24
+m500.wav;"Quinientos.";"dato seco, sin entonar el final";11
+en500.wav;"En quinientos metros,";"claro, dejando la frase abierta";21
+m600.wav;"Seiscientos.";"dato seco, sin entonar el final";12
+en600.wav;"En seiscientos metros,";"claro, dejando la frase abierta";22
+m800.wav;"Ochocientos.";"dato seco, sin entonar el final";12
+en800.wav;"En ochocientos metros,";"claro, dejando la frase abierta";22
+m1000.wav;"Mil.";"dato seco, sin entonar el final";4
+en1000.wav;"En un kilómetro,";"claro, dejando la frase abierta";16
+m1500.wav;"Mil quinientos.";"dato seco, sin entonar el final";15
+en1500.wav;"En kilómetro y medio,";"claro, dejando la frase abierta";21
+m2000.wav;"Dos mil.";"dato seco, sin entonar el final";8
+en2000.wav;"En dos kilómetros,";"claro, dejando la frase abierta";18
+cd1.wav;"Derecha uno";"firme y rápido, como leyendo una nota";11
+yd1.wav;"y derecha uno";"enlazado con la nota anterior";13
+cd2.wav;"Derecha dos";"firme y rápido, como leyendo una nota";11
+yd2.wav;"y derecha dos";"enlazado con la nota anterior";13
+cd3.wav;"Derecha tres";"firme y rápido, como leyendo una nota";12
+yd3.wav;"y derecha tres";"enlazado con la nota anterior";14
+cd4.wav;"Derecha cuatro";"firme y rápido, como leyendo una nota";14
+yd4.wav;"y derecha cuatro";"enlazado con la nota anterior";16
+cd5.wav;"Derecha cinco";"firme y rápido, como leyendo una nota";13
+yd5.wav;"y derecha cinco";"enlazado con la nota anterior";15
+cd6.wav;"Derecha seis";"firme y rápido, como leyendo una nota";12
+yd6.wav;"y derecha seis";"enlazado con la nota anterior";14
+cdh.wav;"Horquilla derecha";"firme y rápido, como leyendo una nota";17
+ydh.wav;"y horquilla derecha";"enlazado con la nota anterior";19
+gira_d.wav;"gira a la derecha";"claro y tranquilo";17
+ahora_d.wav;"Ahora, derecha.";"inmediato y claro";15
+sal_d.wav;"sal por la derecha";"claro y tranquilo";18
+mant_d.wav;"mantente a la derecha";"claro y tranquilo";21
+luego_d.wav;"y enseguida, derecha.";"claro y tranquilo";21
+luegom_d.wav;"y enseguida, mantente a la derecha.";"claro y tranquilo";35
+meta_d.wav;"El destino está a la derecha.";"claro y tranquilo";29
+parada_d.wav;"La parada está a la derecha.";"claro y tranquilo";28
+ci1.wav;"Izquierda uno";"firme y rápido, como leyendo una nota";13
+yi1.wav;"e izquierda uno";"enlazado con la nota anterior";15
+ci2.wav;"Izquierda dos";"firme y rápido, como leyendo una nota";13
+yi2.wav;"e izquierda dos";"enlazado con la nota anterior";15
+ci3.wav;"Izquierda tres";"firme y rápido, como leyendo una nota";14
+yi3.wav;"e izquierda tres";"enlazado con la nota anterior";16
+ci4.wav;"Izquierda cuatro";"firme y rápido, como leyendo una nota";16
+yi4.wav;"e izquierda cuatro";"enlazado con la nota anterior";18
+ci5.wav;"Izquierda cinco";"firme y rápido, como leyendo una nota";15
+yi5.wav;"e izquierda cinco";"enlazado con la nota anterior";17
+ci6.wav;"Izquierda seis";"firme y rápido, como leyendo una nota";14
+yi6.wav;"e izquierda seis";"enlazado con la nota anterior";16
+cih.wav;"Horquilla izquierda";"firme y rápido, como leyendo una nota";19
+yih.wav;"y horquilla izquierda";"enlazado con la nota anterior";21
+gira_i.wav;"gira a la izquierda";"claro y tranquilo";19
+ahora_i.wav;"Ahora, izquierda.";"inmediato y claro";17
+sal_i.wav;"sal por la izquierda";"claro y tranquilo";20
+mant_i.wav;"mantente a la izquierda";"claro y tranquilo";23
+luego_i.wav;"y enseguida, izquierda.";"claro y tranquilo";23
+luegom_i.wav;"y enseguida, mantente a la izquierda.";"claro y tranquilo";37
+meta_i.wav;"El destino está a la izquierda.";"claro y tranquilo";31
+parada_i.wav;"La parada está a la izquierda.";"claro y tranquilo";30
+rot1.wav;"En la rotonda, primera salida";"claro y tranquilo";29
+rot2.wav;"En la rotonda, segunda salida";"claro y tranquilo";29
+rot3.wav;"En la rotonda, tercera salida";"claro y tranquilo";29
+rot4.wav;"En la rotonda, cuarta salida";"claro y tranquilo";28
+rot5.wav;"En la rotonda, quinta salida";"claro y tranquilo";28
+rot6.wav;"En la rotonda, sexta salida";"claro y tranquilo";27
+rot7.wav;"En la rotonda, séptima salida";"claro y tranquilo";29
+rot8.wav;"En la rotonda, octava salida";"claro y tranquilo";28
+larga.wav;"larga";"añadido breve a la nota";5
+corta.wav;"corta";"añadido breve a la nota";5
+abre.wav;"abre";"añadido breve a la nota";4
+cierra.wav;"cierra";"añadido breve a la nota";6
+hacia.wav;"hacia";"neutro, abierto: detrás va el nombre de una calle";5
+cruce.wav;"Atención, cruce.";"aviso: más marcado que una curva";16
+rot0.wav;"Atención, rotonda.";"aviso: más marcado que una curva";18
+rot_vuelta.wav;"En la rotonda, cambio de sentido";"claro y tranquilo";32
+luego_rot.wav;"y enseguida, rotonda.";"claro y tranquilo";21
+vuelta.wav;"cambia de sentido cuando puedas";"claro y tranquilo";31
+incorpora.wav;"incorpórate con cuidado";"claro y tranquilo";23
+ferri.wav;"Atención, embarque del ferri.";"claro y tranquilo";29
+ahora_sal.wav;"Sal ahora.";"inmediato y claro";10
+sigue.wav;"Sigue recto.";"claro y tranquilo";12
+sin_senal.wav;"Sin señal. Sigo de memoria.";"claro y tranquilo";27
+con_senal.wav;"Vuelve la señal.";"claro y tranquilo";16
+recalculo.wav;"Recalculo.";"claro y tranquilo";10
+sin_ruta.wav;"No encuentro camino por aquí.";"claro y tranquilo";29
+serio_vamos1.wav;"Empezamos.";"serio y tranquilo";10
+serio_vamos2.wav;"En marcha.";"serio y tranquilo";10
+serio_fuera1.wav;"Nos hemos salido. Busco otro camino.";"serio y tranquilo";36
+serio_fuera2.wav;"Cambio de ruta.";"serio y tranquilo";15
+serio_meta1.wav;"Hemos llegado.";"serio y tranquilo";14
+serio_meta2.wav;"Destino.";"serio y tranquilo";8
+serio_limite1.wav;"Atención al límite.";"serio y tranquilo";19
+serio_limite2.wav;"Vas por encima del límite.";"serio y tranquilo";26
+animado_vamos1.wav;"¡Vamos allá!";"alegre, con energía, sin gritar";12
+animado_vamos2.wav;"¡Listos, a rodar!";"alegre, con energía, sin gritar";17
+animado_fuera1.wav;"Nada, por aquí también se llega. Busco camino.";"alegre, con energía, sin gritar";46
+animado_fuera2.wav;"Tranquilo, lo arreglo ahora mismo.";"alegre, con energía, sin gritar";34
+animado_meta1.wav;"¡Hemos llegado! Buen viaje.";"alegre, con energía, sin gritar";27
+animado_meta2.wav;"¡Ya estamos! Bien hecho.";"alegre, con energía, sin gritar";24
+animado_limite1.wav;"Aflojamos un poquito.";"alegre, con energía, sin gritar";21
+animado_limite2.wav;"Un poco más suave, vamos bien.";"alegre, con energía, sin gritar";30
+gracioso_vamos1.wav;"Cinturón puesto y manos al volante. Vamos.";"socarrón, con media sonrisa";42
+gracioso_vamos2.wav;"Arrancamos. Yo canto, tú conduces.";"socarrón, con media sonrisa";34
+gracioso_fuera1.wav;"Ese desvío no lo tenía apuntado. Busco otro.";"socarrón, con media sonrisa";44
+gracioso_fuera2.wav;"Vale, turismo improvisado. Recalculo.";"socarrón, con media sonrisa";37
+gracioso_meta1.wav;"Hemos llegado. Las propinas, al copiloto.";"socarrón, con media sonrisa";41
+gracioso_meta2.wav;"Fin del viaje. Ya puedes aplaudir.";"socarrón, con media sonrisa";34
+gracioso_limite1.wav;"Esto es una carretera, no un tramo. Más despacio.";"socarrón, con media sonrisa";49
+gracioso_limite2.wav;"Que las señales también cuentan. Afloja.";"socarrón, con media sonrisa";40
+TOTAL;130 frases;;2572

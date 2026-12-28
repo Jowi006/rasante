@@ -1,0 +1,4 @@
+# 1. Copia este archivo y llámalo clave.txt
+# 2. Cambia la línea de abajo por tu clave de ElevenLabs y guarda.
+# No pegues la clave en ningún chat. Este archivo se queda en tu ordenador.
+PEGA_AQUI_TU_CLAVE

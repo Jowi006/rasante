@@ -1,0 +1,27 @@
+{
+  "_": "id: nombre del archivo. iso: codigo oficial que lleva el limite en OpenStreetMap. geofabrik: de donde se baja.",
+  "provincias": [
+    {"id": "alava", "nombre": "Álava", "iso": "ES-VI", "nivel": 6, "geofabrik": "europe/spain/pais-vasco"}
+  ],
+  "comunidades": [
+    {"id": "andalucia", "nombre": "Andalucía", "iso": "ES-AN", "geofabrik": "europe/spain/andalucia"},
+    {"id": "aragon", "nombre": "Aragón", "iso": "ES-AR", "geofabrik": "europe/spain/aragon"},
+    {"id": "asturias", "nombre": "Asturias", "iso": "ES-AS", "geofabrik": "europe/spain/asturias"},
+    {"id": "baleares", "nombre": "Illes Balears", "iso": "ES-IB", "geofabrik": "europe/spain/islas-baleares"},
+    {"id": "canarias", "nombre": "Canarias", "iso": "ES-CN", "geofabrik": "africa/canary-islands"},
+    {"id": "cantabria", "nombre": "Cantabria", "iso": "ES-CB", "geofabrik": "europe/spain/cantabria"},
+    {"id": "castilla-la-mancha", "nombre": "Castilla-La Mancha", "iso": "ES-CM", "geofabrik": "europe/spain/castilla-la-mancha"},
+    {"id": "castilla-y-leon", "nombre": "Castilla y León", "iso": "ES-CL", "geofabrik": "europe/spain/castilla-y-leon"},
+    {"id": "cataluna", "nombre": "Cataluña", "iso": "ES-CT", "geofabrik": "europe/spain/cataluna"},
+    {"id": "ceuta", "nombre": "Ceuta", "iso": "ES-CE", "geofabrik": "europe/spain/ceuta"},
+    {"id": "comunitat-valenciana", "nombre": "Comunitat Valenciana", "iso": "ES-VC", "geofabrik": "europe/spain/valencia"},
+    {"id": "extremadura", "nombre": "Extremadura", "iso": "ES-EX", "geofabrik": "europe/spain/extremadura"},
+    {"id": "galicia", "nombre": "Galicia", "iso": "ES-GA", "geofabrik": "europe/spain/galicia"},
+    {"id": "la-rioja", "nombre": "La Rioja", "iso": "ES-RI", "geofabrik": "europe/spain/la-rioja"},
+    {"id": "madrid", "nombre": "Comunidad de Madrid", "iso": "ES-MD", "geofabrik": "europe/spain/madrid"},
+    {"id": "melilla", "nombre": "Melilla", "iso": "ES-ML", "geofabrik": "europe/spain/melilla"},
+    {"id": "murcia", "nombre": "Región de Murcia", "iso": "ES-MC", "geofabrik": "europe/spain/murcia"},
+    {"id": "navarra", "nombre": "Navarra", "iso": "ES-NC", "geofabrik": "europe/spain/navarra"},
+    {"id": "pais-vasco", "nombre": "País Vasco", "iso": "ES-PV", "geofabrik": "europe/spain/pais-vasco"}
+  ]
+}

@@ -1,0 +1,100 @@
+name: Mapas
+on:
+  workflow_dispatch:
+    inputs:
+      zonas: { description: 'todas, o los id de mapas/regiones.json separados por comas (para probar: ceuta,melilla)', default: todas }
+      negocios: { description: 'Anadir tiendas y empresas de Overture', type: boolean, default: true }
+permissions: { contents: write }
+concurrency: { group: mapas, cancel-in-progress: false }
+env: { TILEMAKER: aaa9f89e00999c5708fe0122734ef2588cddf93e }
+jobs:
+  base:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    outputs: { zonas: '${{ steps.lista.outputs.zonas }}', edicion: '${{ steps.lista.outputs.edicion }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - id: lista
+        env: { PIDE: '${{ inputs.zonas }}' }
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, datetime
+          t = json.load(open("mapas/regiones.json"))["comunidades"]; p = os.environ["PIDE"].strip()
+          l = t if p == "todas" else [z for z in t if z["id"] in p.replace(" ", "").split(",")]
+          assert l, "Ninguna zona con ese nombre"
+          print("zonas=" + json.dumps([{"id": z["id"], "geofabrik": z["geofabrik"]} for z in l])); print("edicion=" + datetime.date.today().isoformat())
+          PY
+      - run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android && df -h /
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.12' }
+      - id: tm
+        uses: actions/cache@v6
+        with: { path: herramienta, key: 'tilemaker-${{ env.TILEMAKER }}-24.04' }
+      - if: steps.tm.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y build-essential cmake libboost-dev libboost-filesystem-dev libboost-program-options-dev libboost-system-dev lua5.1 liblua5.1-0-dev libshp-dev libsqlite3-dev rapidjson-dev
+          git clone https://github.com/systemed/tilemaker /tmp/tm && cd /tmp/tm && git checkout "$TILEMAKER" && cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j4
+          mkdir -p "$GITHUB_WORKSPACE/herramienta" && cp build/tilemaker "$GITHUB_WORKSPACE/herramienta/"
+      - uses: actions/upload-artifact@v7
+        with: { name: herramienta, path: herramienta, retention-days: 1 }
+      - name: Costa
+        run: |
+          curl -fsSL --retry 5 -o costa.zip https://osmdata.openstreetmap.de/download/water-polygons-split-4326.zip
+          unzip -q costa.zip && mkdir coastline && mv water-polygons-split-4326/* coastline/ && rm costa.zip && tar -cf costa.tar coastline && rm -r coastline
+      - uses: actions/upload-artifact@v7
+        with: { name: costa, path: costa.tar, retention-days: 1 }
+      - name: Rutas de toda Espana, de una vez
+        run: |
+          rm -f costa.tar; pip install "pyvalhalla==3.9.*"; mkdir pbf
+          curl -fsSL --retry 5 -o pbf/espana.osm.pbf https://download.geofabrik.de/europe/spain-latest.osm.pbf
+          curl -fsSL --retry 5 -o pbf/canarias.osm.pbf https://download.geofabrik.de/africa/canary-islands-latest.osm.pbf
+          set -o pipefail; bash mapas/rutas.sh rutas pbf/espana.osm.pbf pbf/canarias.osm.pbf 2>&1 | tail -40
+          tar -cf rutas.tar -C rutas tiles
+      - uses: actions/upload-artifact@v7
+        with: { name: rutas, path: rutas.tar, retention-days: 1 }
+  zona:
+    needs: base
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy: { fail-fast: false, max-parallel: 5, matrix: { z: '${{ fromJson(needs.base.outputs.zonas) }}' } }
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.12' }
+      - uses: actions/download-artifact@v8
+        with: { merge-multiple: true }
+      - run: |
+          sudo apt-get update && sudo apt-get install -y libboost-filesystem-dev libboost-program-options-dev lua5.1 liblua5.1-0-dev libshp-dev
+          pip install -r mapas/requisitos.txt; tar -xf costa.tar; tar -xf rutas.tar; rm costa.tar rutas.tar; chmod +x tilemaker
+          curl -fsSL --retry 5 -o zona.osm.pbf "https://download.geofabrik.de/${{ matrix.z.geofabrik }}-latest.osm.pbf"
+          ./tilemaker --input zona.osm.pbf --output zona.mbtiles --config mapas/capas-costa.json --process mapas/capas.lua > tilemaker.log 2>&1 || { tail -30 tilemaker.log; exit 1; }
+      - name: Negocios
+        if: inputs.negocios
+        run: |
+          pip install overturemaps
+          CAJA=$(python3 -c "import osmium; b=osmium.io.Reader('zona.osm.pbf').header().box(); print(f'{b.bottom_left.lon},{b.bottom_left.lat},{b.top_right.lon},{b.top_right.lat}')")
+          overturemaps download --bbox="$CAJA" -f geojsonseq --type=place -o negocios.geojsonseq
+      - name: Portales de CartoCiudad, si estan subidos a la entrega «fuentes»
+        run: mkdir -p cartociudad && (gh release download fuentes --pattern '*.zip' --dir cartociudad || true); ls cartociudad
+      - run: |
+          python3 mapas/preparar.py --zona "${{ matrix.z.id }}" --pbf zona.osm.pbf --mapa zona.mbtiles --rutas tiles --salida sale --edicion "${{ needs.base.outputs.edicion }}" \
+            $( [ -s negocios.geojsonseq ] && echo --negocios negocios.geojsonseq ) $( ls cartociudad/*.zip >/dev/null 2>&1 && echo --portales cartociudad )
+          mv "sale/${{ matrix.z.id }}.db" "sale/${{ matrix.z.id }}-${{ needs.base.outputs.edicion }}.db"
+      - uses: actions/upload-artifact@v7
+        with: { name: 'zona-${{ matrix.z.id }}', path: sale, retention-days: 3 }
+  publica:
+    needs: [base, zona]
+    runs-on: ubuntu-24.04
+    env: { GH_TOKEN: '${{ github.token }}', E: '${{ needs.base.outputs.edicion }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: 'zona-*', path: sale, merge-multiple: true }
+      - name: Subir. La lista va la ultima y lo viejo se borra despues, para que nadie se quede a medias
+        run: |
+          python3 mapas/catalogo.py sale "https://github.com/$GITHUB_REPOSITORY/releases/download/mapas"
+          gh release view mapas >/dev/null 2>&1 || gh release create mapas --title "Mapas" --notes "Datos de © colaboradores de OpenStreetMap (ODbL), CartoCiudad CC BY 4.0 ign.es y Overture Maps."
+          gh release upload mapas sale/*.db --clobber && gh release upload mapas sale/catalogo.json --clobber
+          gh release view mapas --json assets --jq '.assets[].name' | grep '\.db$' | grep -v -- "-$E.db" | while read -r f; do gh release delete-asset mapas "$f" -y; done

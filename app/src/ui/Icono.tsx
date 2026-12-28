@@ -1,0 +1,19 @@
+import React from 'react';
+import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
+import { useTema } from './tema';
+// Iconos de linea dibujados para la aplicacion, todos en una rejilla de 24.
+const C: Record<string, React.ReactNode> = {
+  lupa: <><Circle cx="10.5" cy="10.5" r="6" /><Path d="m15 15 5 5" /></>, micro: <><Rect x="9" y="3" width="6" height="11" rx="3" /><Path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" /></>,
+  casa: <Path d="M4 11 12 4.5 20 11v9h-5.5v-5h-5v5H4Z" />, curro: <><Rect x="3.5" y="8" width="17" height="11.5" rx="1.5" /><Path d="M9 8V5h6v3M3.5 13h17" /></>, reloj: <><Circle cx="12" cy="12" r="8" /><Path d="M12 7.5V12l3 2" /></>,
+  mapa: <Path d="m3.5 6.5 5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2ZM9 4.5v13M15 6.5v13" />, voz: <Path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5ZM15.5 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11" />, mudo: <Path d="M4 9.5v5h3.500L12 18.500v-13L7.500 9.500ZM16 9.500l5 5M21 9.500l-5 5" />,
+  coche: <><Path d="M3.5 16.500v-4l2-1L7.500 7h8l3 4.500 2 1v4ZM5.500 11.500h13" /><Circle cx="7.500" cy="16.500" r="1.900" /><Circle cx="16.500" cy="16.500" r="1.900" /></>, ajuste: <><Path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><Circle cx="15" cy="7" r="2" /><Circle cx="9" cy="17" r="2" /></>,
+  play: <Path d="M9 6.500v11l8.500-5.500Z" />, alto: <Path d="M8 7.500h8v9H8Z" />, ok: <Path d="m5 12.500 4.500 4.500L19 7.500" />, mas: <Path d="M12 5v14M5 12h14" />, equis: <Path d="m6.500 6.500 11 11M17.500 6.500l-11 11" />, atras: <Path d="M14.500 5.500 8 12l6.500 6.500" />, sigue: <Path d="M9.500 5.500 16 12l-6.500 6.500" />,
+  calle: <Path d="M8 4 5 20M16 4l3 16M12 5v2.500M12 11v2.500M12 17v2.500" />, portal: <Path d="M6.500 20V4.500h11V20M4 20h16M14 12.500v.5" />, tienda: <Path d="M5 8.500h14l-1 11H6ZM9 11V7a3 3 0 0 1 6 0v4" />, gas: <Path d="M5 20V5.500h8.500V20M3.500 20H15M7.500 8.500H11v3H7.500ZM13.500 12h2v5a1.700 1.700 0 0 0 3.500 0V9.500L16.500 7" />,
+  comida: <Path d="M7.500 4v16M5 4v4.500a2.500 2.500 0 0 0 5 0V4M16.500 20v-6.500M16.500 13.500c-2 0-2.500-2-2.500-4.500s1-5 2.500-5Z" />, fabrica: <Path d="M4 20V10l5 3.500V10l5 3.500V5h5v15ZM8 16.500h1M12 16.500h1M16 16.500h1" />, salud: <Path d="M9.500 4.500h5v5h5v5h-5v5h-5v-5h-5v-5h5Z" />,
+  parking: <><Rect x="4" y="4" width="16" height="16" rx="3" /><Path d="M10 16.500v-9h3a2.700 2.700 0 0 1 0 5.500h-3" /></>, meta: <><Path d="M12 20.500c4-4.500 6-7.500 6-10.500a6 6 0 0 0-12 0c0 3 2 6 6 10.500Z" /><Circle cx="12" cy="10" r="2.200" /></>, cama: <Path d="M4 6v13M4 16h16v3M20 16v-3.500a2.500 2.500 0 0 0-2.500-2.500H9v6M6.500 11.500h.01" />, monte: <Path d="M3 19 9.500 7l4 7 2-3L21 19Z" />,
+  estrella: <Path d="m12 4 2.500 5.200 5.700.8-4.100 4 1 5.600L12 16.900 6.900 19.600l1-5.600-4.100-4 5.700-.8Z" />, baja: <Path d="M12 4.500v11M7 11l5 5 5-5M5 19.500h14" />, basura: <Path d="M5 7h14M9.500 7V4.500h5V7M7 7l1 12.500h8L17 7" />, centro: <><Circle cx="12" cy="12" r="6.500" /><Path d="M12 3v4M12 17v4M3 12h4M17 12h4" /></>, sinSenal: <Path d="M4 4l16 16M8.500 15.500a5 5 0 0 1 5.500-1M5.500 12a9.500 9.500 0 0 1 4-2.400M12 19h.01M18.500 12a9 9 0 0 0-3.500-2.300" />, parada: <><Circle cx="12" cy="12" r="7.500" /><Path d="M12 8.500v7M8.500 12h7" /></>,
+};
+export function Icono({ de, t = 26, color, grosor = 1.8 }: { de: string; t?: number; color?: string; grosor?: number }) {
+  const T = useTema(); return <Svg width={t} height={t} viewBox="0 0 24 24" fill="none"><G stroke={color ?? T.tinta} strokeWidth={grosor} strokeLinecap="round" strokeLinejoin="round" fill="none">{C[de] ?? null}</G></Svg>;
+}
+export function Logo({ t = 34 }: { t?: number }) { return <Svg width={t} height={t} viewBox="0 0 60 60"><Rect width="60" height="60" rx="14" fill="#a9c7e4" /><Path d="M10 42c9 0 11-15 20-15s11 15 20 15" fill="none" stroke="#26323d" strokeWidth={5} strokeLinecap="round" /><Circle cx="30" cy="16.500" r="4" fill="#26323d" /></Svg>; }

@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>…</title><script type="module">
+// Convierte las letras Overpass en los dibujos de letra que usa el mapa sin internet (formato glyphs de MapLibre)
+import TinySDF from '/app/node_modules/@mapbox/tiny-sdf/index.js'; import * as PBF from '/app/node_modules/pbf/index.js'; const Pbf = PBF.PbfWriter ?? PBF.default;
+const RANGOS = [[0, 255], [256, 511], [8192, 8447]], L = [['Overpass Regular', 'Overpass_400Regular', '400'], ['Overpass SemiBold', 'Overpass_600SemiBold', '600']]; window.salida = {};
+for (const [nombre, archivo] of L) { const f = new FontFace(archivo, `url(/app/assets/letras/${archivo}.ttf)`); await f.load(); document.fonts.add(f);
+  const s = new TinySDF({ fontSize: 24, buffer: 3, radius: 8, cutoff: .25, fontFamily: archivo, fontWeight: 'normal' });
+  for (const [a, b] of RANGOS) { const g = []; for (let c = a; c <= b; c++) { const t = String.fromCodePoint(c); if (c < 32 || (c > 126 && c < 160)) continue; const r = s.draw(t); g.push({ id: c, w: r.glyphWidth, h: r.glyphHeight, l: r.glyphLeft, t: r.glyphTop - 20, a: Math.round(r.glyphAdvance), d: r.data }); }
+    const p = new Pbf(); p.writeMessage(1, (_, p) => { p.writeStringField(1, nombre); p.writeStringField(2, `${a}-${b}`); for (const x of g) p.writeMessage(3, (x, p) => { p.writeVarintField(1, x.id); if (x.w && x.h) p.writeBytesField(2, x.d); p.writeVarintField(3, x.w); p.writeVarintField(4, x.h); p.writeSVarintField(5, x.l); p.writeSVarintField(6, x.t); p.writeVarintField(7, x.a); }, x); }, null);
+    const u = p.finish(); let q = ''; for (const v of u) q += String.fromCharCode(v); window.salida[`${nombre}/${a}-${b}`] = btoa(q); } }
+document.title = 'listo';
+</script>

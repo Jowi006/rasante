@@ -1,0 +1,13 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+group = 'es.rasante.rutas'
+version = '0.1.0'
+android {
+  namespace "es.rasante.rutas"
+  defaultConfig { versionCode 1; versionName '0.1.0'; consumerProguardFiles 'reglas.pro' }
+}
+dependencies {
+  implementation 'io.github.rallista:valhalla-mobile:0.6.6'   // Valhalla (MIT)
+}

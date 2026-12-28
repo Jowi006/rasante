@@ -1,0 +1,52 @@
+{
+  "name": "rasante",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "postinstall": "node scripts/prepara-web.mjs",
+    "ordenador": "expo start --web",
+    "movil": "expo start --dev-client",
+    "tipos": "tsc --noEmit",
+    "pruebas": "node --test ../pruebas/*.test.ts",
+    "web": "expo export -p web --output-dir ../web"
+  },
+  "dependencies": {
+    "@maplibre/maplibre-react-native": "11.5.2",
+    "expo": "~58.1.5",
+    "expo-asset": "~58.0.21",
+    "expo-audio": "~58.0.12",
+    "expo-build-properties": "~58.0.12",
+    "expo-dev-client": "~58.0.23",
+    "expo-document-picker": "~58.0.5",
+    "expo-file-system": "~58.0.18",
+    "expo-font": "~58.0.12",
+    "expo-keep-awake": "~58.0.4",
+    "expo-location": "~58.0.24",
+    "expo-modules-core": "~58.2.4",
+    "expo-speech-recognition": "^58.2.0",
+    "expo-splash-screen": "~58.0.16",
+    "expo-sqlite": "~58.0.20",
+    "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
+    "expo-task-manager": "~58.0.17",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-svg": "15.16.0",
+    "react-native-web": "~0.21.4",
+    "react-native-webview": "14.0.1"
+  },
+  "devDependencies": {
+    "@types/geojson": "^7946.0.16",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.3.4",
+    "@types/three": "0.179.0",
+    "esbuild": "^0.25.0",
+    "maplibre-gl": "6.23.1",
+    "playwright-core": "^1.55.0",
+    "three": "0.179.1",
+    "typescript": "~5.9.3"
+  }
+}

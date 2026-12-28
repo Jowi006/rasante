@@ -1,0 +1,11 @@
+import { useSyncExternalStore } from 'react';
+import type { Sitio } from './estado/tienda';
+export type Pantalla = { p: 'bienvenida' } | { p: 'inicio' } | { p: 'buscar'; para?: 'casa' | 'trabajo' | 'parada' | 'favorito' } | { p: 'rutas'; destino: Sitio; paradas: Sitio[] } | { p: 'salida' } | { p: 'conducir' } | { p: 'llegada'; destino: Sitio; metros: number } | { p: 'mapas' } | { p: 'voces' } | { p: 'coche' } | { p: 'notas' } | { p: 'ajustes' } | { p: 'favoritos' } | { p: 'licencias' };
+let pila: Pantalla[] = [{ p: 'inicio' }]; const oyentes = new Set<() => void>(), pon = (x: Pantalla[]) => { pila = x; oyentes.forEach((f) => f()); };
+export const ve = (x: Pantalla) => pon([...pila, x]);
+export const cambia = (x: Pantalla) => pon([...pila.slice(0, -1), x]);
+export const vuelve = () => { if (pila.length > 1) pon(pila.slice(0, -1)); return true; };
+export const inicio = () => pon([{ p: 'inicio' }]);
+export const empiezaEn = (x: Pantalla) => pon([x]);
+export const ahora = () => pila[pila.length - 1]!; export const hayAtras = () => pila.length > 1;
+export const usePantalla = () => useSyncExternalStore((f) => { oyentes.add(f); return () => { oyentes.delete(f); }; }, ahora, ahora);

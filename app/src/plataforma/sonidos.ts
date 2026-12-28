@@ -1,0 +1,1 @@
+export const SONIDOS = { pitido: require('../../assets/sonidos/pitido.wav') as number, salida: require('../../assets/sonidos/salida.wav') as number, limite: require('../../assets/sonidos/limite.wav') as number, llegada: require('../../assets/sonidos/llegada.wav') as number, aviso: require('../../assets/sonidos/aviso.wav') as number };
