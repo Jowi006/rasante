@@ -23,5 +23,5 @@ export type Nota =
   | { clase: 'curva'; d: number; fin: number; curva: Curva }
   | { clase: 'maniobra'; d: number; fin: number; m: Maniobra };
 
-export interface AjustesCopiloto { nivel: Nivel; rally: boolean; caracter: Caracter; avisoLimite: boolean }
-export const AJUSTES_COPILOTO: AjustesCopiloto = { nivel: 'normal', rally: true, caracter: 'serio', avisoLimite: true };
+export interface AjustesCopiloto { nivel: Nivel; rally: boolean; caracter: Caracter; avisoLimite: boolean; bromas: boolean }
+export const AJUSTES_COPILOTO: AjustesCopiloto = { nivel: 'normal', rally: true, caracter: 'serio', avisoLimite: true, bromas: false };

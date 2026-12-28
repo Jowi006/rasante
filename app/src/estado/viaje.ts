@@ -40,7 +40,7 @@ async function recalcula(desde: LatLon, rumbo: number | null, salta = false) {
 }
 /** Quita la siguiente parada y sigue hacia lo que quede. */
 export function saltaParada() { if (V && G && V.paradas.length > V.hechas) void recalcula(V.guia.posicion, V.guia.velocidad > 3 ? V.guia.rumbo : null, true); }
-const copiloto = () => { ponMedidas(PAQUETES[estado().ajustes.voz.paquete ?? '']?.segundos); const { nivel, rally, caracter, avisoLimite } = estado().ajustes; return { nivel, rally, caracter, avisoLimite }; };
+const copiloto = () => { ponMedidas(PAQUETES[estado().ajustes.voz.paquete ?? '']?.segundos); const { nivel, rally, caracter, avisoLimite, bromas } = estado().ajustes; return { nivel, rally, caracter, avisoLimite, bromas }; };
 
 /** prueba: recorre la ruta con el simulador, sin moverse del sitio. */
 export async function empieza(o: { destino: Sitio; paradas: Sitio[]; opcion: Opcion; prueba?: boolean; sim?: OpcionesSim }) {

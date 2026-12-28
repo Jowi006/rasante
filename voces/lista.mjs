@@ -7,6 +7,7 @@ const AQUI = import.meta.dirname;
 export function tono(id) {
   if (id.startsWith('serio_')) return { tono: 'serio y tranquilo', firmeza: 0.65 };
   if (id.startsWith('animado_')) return { tono: 'alegre, con energía, sin gritar', firmeza: 0.4 };
+  if (id.startsWith('broma_')) return { tono: 'guasón y exagerado, aguantando la risa', firmeza: 0.25 };
   if (id.startsWith('gracioso_')) return { tono: 'socarrón, con media sonrisa', firmeza: 0.35 };
   if (/^m\d/.test(id)) return { tono: 'dato seco, sin entonar el final', firmeza: 0.7, despues: ' Derecha cuatro.' };
   if (/^en\d/.test(id)) return { tono: 'claro, dejando la frase abierta', firmeza: 0.65, despues: ' gira a la derecha.' };

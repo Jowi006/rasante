@@ -8,7 +8,7 @@ import { calla, voces } from '../plataforma/voz';
 import type { VozMovil } from '../plataforma/voz.tipos';
 import { PAQUETES } from '../voces';
 import { di } from '../estado/viaje';
-import { CATALOGO, suceso } from '../nucleo/frases';
+import { broma, CATALOGO, suceso } from '../nucleo/frases';
 import { vuelve } from '../navega';
 const ids = ['m100', 'cd4', 'larga', 'm50', 'ci2', 'cierra'], ejemplo = () => ({ piezas: ids.map((id) => ({ id, texto: CATALOGO[id]! })), clave: 'ejemplo', prioridad: 9 });
 /** Android ensena la misma voz varias veces (con y sin internet, y una «de idioma» que es otra repetida). Una de cada, solo de Espana y mejor la que no necesita internet. */
@@ -28,6 +28,7 @@ export function Voces() {
     {mov.slice(0, 8).map((v, k, l) => <React.Fragment key={v.id}>{fila({ id: v.id, n: v.nombre, d: v.sinInternet ? 'Del móvil, sin internet' : 'Del móvil, necesita internet', voz: { paquete: null, movil: v.id }, on: !a.voz.paquete && a.voz.movil === v.id, final: k === l.length - 1 })}</React.Fragment>)}
     <T peso="fuerte" style={{ marginTop: 24, marginBottom: 8 }}>Cantidad de notas</T><Selector valor={a.nivel} alCambiar={(nivel) => ajusta({ nivel })} valores={[['pocas', 'Pocas'], ['normal', 'Normal'], ['todas', 'Todas']]} />
     <T peso="fuerte" style={{ marginTop: 22, marginBottom: 8 }}>Carácter</T><Selector valor={a.caracter} alCambiar={(caracter) => { ajusta({ caracter }); void di(suceso('vamos', caracter, 0)).catch(() => {}); }} valores={[['serio', 'Serio'], ['animado', 'Animado'], ['gracioso', 'Gracioso']]} />
+    <View style={{ height: 14 }} /><Interruptor nombre="Bromas" detalle="En las rectas largas, cada varios minutos. También al avisar del límite." valor={a.bromas} alCambiar={(bromas) => { ajusta({ bromas }); if (bromas) void di(broma('recta', Math.floor(Date.now() / 1000))).catch(() => {}); }} />
     <View style={{ marginTop: 24, gap: 10 }}><Barra nombre="Volumen" valor={a.volumen} min={0.2} max={1} paso={0.05} texto={`${Math.round(a.volumen * 100)} %`} alCambiar={(volumen) => ajusta({ volumen })} /><Barra nombre="Velocidad al hablar" valor={a.ritmo} min={0.8} max={1.4} paso={0.05} texto={a.ritmo < 0.97 ? 'Tranquila' : a.ritmo < 1.13 ? 'Normal' : 'Rápida'} alCambiar={(ritmo) => ajusta({ ritmo })} /></View>
     <Interruptor nombre="Bajar la música al hablar" valor={a.bajarMusica} alCambiar={(bajarMusica) => ajusta({ bajarMusica })} />
   </ScrollView></Pagina>;

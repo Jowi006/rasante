@@ -13,7 +13,7 @@ VOCES = {
     "nora": ("Nora", "con nervio, de rally", "kokoro", "ef_dora", 1.18, 0, .55), "alex": ("Álex", "rápido, de rally", "kokoro", "em_alex", 1.2, 0, .55), "tomas": ("Tomás", "grave y veterano", "kokoro", "em_santa", 1.02, -2, .45)}
 def texto(i, t):
     """Como se le escribe a la voz: con exclamacion suena a nota cantada y no a telediario."""
-    if i.startswith(("serio_", "animado_", "gracioso_", "en")) or i in ("hacia", "sin_senal", "con_senal", "sin_ruta", "sigue", "incorpora", "vuelta", "ferri") or i.startswith(("meta", "parada", "luego")): return t
+    if i.startswith(("serio_", "animado_", "gracioso_", "broma_", "en")) or i in ("hacia", "sin_senal", "con_senal", "sin_ruta", "sigue", "incorpora", "vuelta", "ferri") or i.startswith(("meta", "parada", "luego")): return t
     return "¡" + t[:1].upper() + t[1:].rstrip(".,") + "!"
 def recorta(a, hz):
     w = int(hz * .01); n = len(a) // w; e = np.sqrt((a[:n * w].reshape(n, w) ** 2).mean(1)); alto = np.where(e > e.max() * .012)[0]
@@ -29,10 +29,10 @@ class Motor:
     def __init__(s, cual):
         if cual == "kokoro":
             from kokoro_onnx import Kokoro
-            s.k = Kokoro(str(MODELOS / "kokoro.onnx"), str(MODELOS / "voices.bin")); s.di = lambda t, voz, r: s.k.create(t, voice=voz, speed=r, lang="es")
+            s.k = Kokoro(str(MODELOS / "kokoro.onnx"), str(MODELOS / "voices.bin")); s.di = lambda t, voz, r, b=0: s.k.create(t, voice=voz, speed=r, lang="es")
         else:
             from piper import PiperVoice, SynthesisConfig
-            v = PiperVoice.load(str(MODELOS / f"{cual}.onnx")); s.di = lambda t, voz, r: (np.concatenate([x.audio_float_array for x in v.synthesize(t, SynthesisConfig(speaker_id=voz, length_scale=r, noise_scale=.6, noise_w_scale=.4))]), v.config.sample_rate)
+            v = PiperVoice.load(str(MODELOS / f"{cual}.onnx")); s.di = lambda t, voz, r, b=0: (np.concatenate([x.audio_float_array for x in v.synthesize(t, SynthesisConfig(speaker_id=voz, length_scale=r, noise_scale=.95 if b else .6, noise_w_scale=.9 if b else .4))]), v.config.sample_rate)
 def main():
     F = [r for r in csv.reader(open(AQUI / "frases.csv", encoding="utf-8-sig"), delimiter=";")][1:-1]; solo = sys.argv[2].split(",") if len(sys.argv) > 2 else list(VOCES); M = {}
     for c in solo:
@@ -40,6 +40,8 @@ def main():
         for a, t, *_ in F:
             i = a[:-4]
             if i in seg: continue
-            x, hz = m.di(texto(i, t), voz, r / q if mot == "kokoro" else r * q); x = resample_poly(x, 1000, round(1000 * q)) if tono else x; x = acaba(x, hz, k); sf.write(D / f"{i}.mp3", x, HZ, format="MP3", bitrate_mode="CONSTANT", compression_level=.6); s += len(x) / HZ; seg[i] = round(len(x) / HZ, 2)
+            # las bromas: mas agudas, mas despacio y con mas vaiven, para que se note la guasa
+            b = i.startswith("broma_"); q = 2 ** ((tono + 2.5 * b) / 12); rr = r * ((.9 if mot == "kokoro" else 1.1) if b else 1)
+            x, hz = m.di(texto(i, t), voz, rr / q if mot == "kokoro" else rr * q, b); x = resample_poly(x, 1000, round(1000 * q)) if tono or b else x; x = acaba(x, hz, k); sf.write(D / f"{i}.mp3", x, HZ, format="MP3", bitrate_mode="CONSTANT", compression_level=.6); s += len(x) / HZ; seg[i] = round(len(x) / HZ, 2)
         (D / "voz.json").write_text(json.dumps({"nombre": nombre, "caracter": car, "modelo": mot, "segundos": seg}, ensure_ascii=False, indent=1), "utf8"); print(c, len(F), "frases,", round(s), "s,", round(sum(f.stat().st_size for f in D.glob("*.mp3")) / 1e6, 1), "MB", flush=True)
 if __name__ == "__main__": main()

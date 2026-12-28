@@ -30,7 +30,12 @@ Object.assign(CATALOGO, {
   serio_vamos1: 'Empezamos.', serio_vamos2: 'En marcha.', serio_fuera1: 'Nos hemos salido. Busco otro camino.', serio_fuera2: 'Cambio de ruta.', serio_meta1: 'Hemos llegado.', serio_meta2: 'Destino.', serio_limite1: 'Atención al límite.', serio_limite2: 'Vas por encima del límite.',
   animado_vamos1: '¡Vamos allá!', animado_vamos2: '¡Listos, a rodar!', animado_fuera1: 'Nada, por aquí también se llega. Busco camino.', animado_fuera2: 'Tranquilo, lo arreglo ahora mismo.', animado_meta1: '¡Hemos llegado! Buen viaje.', animado_meta2: '¡Ya estamos! Bien hecho.', animado_limite1: 'Aflojamos un poquito.', animado_limite2: 'Un poco más suave, vamos bien.',
   gracioso_vamos1: 'Cinturón puesto y manos al volante. Vamos.', gracioso_vamos2: 'Arrancamos. Yo canto, tú conduces.', gracioso_fuera1: 'Ese desvío no lo tenía apuntado. Busco otro.', gracioso_fuera2: 'Vale, turismo improvisado. Recalculo.', gracioso_meta1: 'Hemos llegado. Las propinas, al copiloto.', gracioso_meta2: 'Fin del viaje. Ya puedes aplaudir.', gracioso_limite1: 'Esto es una carretera, no un tramo. Más despacio.', gracioso_limite2: 'Que las señales también cuentan. Afloja.',
+  // bromas aprobadas una a una por la persona (29/12/2026). Las de recta, sin nada cerca que cantar; las de limite piden aflojar
+  broma_recta1: 'El copiloto tiene un poco de plumilla.', broma_recta2: 'Si ves una vaca, salúdala de mi parte.', broma_recta3: 'Recto, recto y recto. Menudo trabajo el mío.', broma_recta4: 'Tranquilo, no me he ido. Es que no hay nada que contar.', broma_recta5: 'Quien elige la música, paga el café.',
+  broma_limite1: '¿El conductor es Alonso, o por qué corres tanto? Afloja un poco.', broma_limite2: 'Que el bar no cierra. Más despacio.', broma_limite3: 'Mi madre conduce más tranquila. Y llega.',
 });
+/** La broma numero `vez`: se dicen todas antes de repetir. La clave es la del suceso: «limite» sigue siendo el aviso de limite. */
+export const broma = (que: 'recta' | 'limite', vez: number): Frase => { const n = Object.keys(CATALOGO).filter((k) => k.startsWith(`broma_${que}`)).length; return { piezas: [p(`broma_${que}${(vez % n) + 1}`)], clave: que === 'limite' ? 'limite' : 'broma', prioridad: 1 }; };
 export type Suceso = 'vamos' | 'fuera' | 'meta' | 'limite';
 export const suceso = (que: Suceso, c: Caracter, vez: number): Frase => ({ piezas: [p(`${c}_${que}${(vez % 2) + 1}`)], clave: que, prioridad: que === 'limite' ? 1 : 3 });
 /** Lo que contesta al decirle un viaje. Lo lee la voz del movil, porque lleva nombres. */

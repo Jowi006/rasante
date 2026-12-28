@@ -27,6 +27,17 @@ export class Locutor {
     if (f) this.libreEn = t + duracion(f.piezas, this.velocidad);
     return f;
   }
+  /** Si se puede hablar `seg` segundos sin retrasar nada: ni una curva ni ningun aviso de desvio tocan mientras tanto. */
+  libre(d: number, v: number, seg: number): boolean {
+    v = v * 1.25 + 2; seg += 2;   // por si acelera o la voz tarda mas de lo calculado
+    const via = tramoEn(this.r, d).via;
+    for (const n of this.notas) {
+      if (n.d <= d) continue; const falta = n.d - d;
+      if (n.clase === 'curva') { if (!this.tiene(n, 'x') && falta < v * (seg + TIEMPOS.margenCurva + 6) + 12) return false; continue; }
+      for (const k of ['lejos', 'cerca', 'ya'] as const) for (const x of new Set([via, tramoEn(this.r, Math.min(n.d, d + v * seg)).via])) { const u = Math.max(TIEMPOS[k][x][0], v * TIEMPOS[k][x][1]); if (!this.tiene(n, k) && falta - v * (seg + 1) < u) return false; }
+    }
+    return true;
+  }
   private maniobra(d: number, v: number): Frase | null {
     const i = this.notas.findIndex((n) => n.clase === 'maniobra' && n.d > d + 1); if (i < 0) return null;
     const n = this.notas[i]!; if (n.clase !== 'maniobra') return null;

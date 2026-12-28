@@ -133,6 +133,14 @@
   "gracioso_meta2": 2.4,
   "gracioso_limite1": 3.12,
   "gracioso_limite2": 2.39,
-  "en_parada": 2.48
+  "en_parada": 2.48,
+  "broma_recta1": 2.38,
+  "broma_recta2": 2.07,
+  "broma_recta3": 3.18,
+  "broma_recta4": 3.23,
+  "broma_recta5": 1.85,
+  "broma_limite1": 4.01,
+  "broma_limite2": 2.52,
+  "broma_limite3": 3.04
  }
 }
