@@ -3,6 +3,7 @@ import { notasDe } from './notas.ts';
 import { Locutor } from './locutor.ts';
 import { broma, duracion, suceso, suelta, type Frase } from './frases.ts';
 import { tramoEn } from './ruta.ts';
+import { enRuta, type Radar, type RadarEnRuta } from './radares.ts';
 import type { AjustesCopiloto, LatLon, Nota, Ruta, Via } from './tipos.ts';
 // Sigue la ruta: donde estamos, que toca decir, que se ensena y si nos hemos salido.
 
@@ -11,8 +12,9 @@ export interface Estado {
   posicion: LatLon; rumbo: number; d: number; falta: number; segundos: number; velocidad: number;      // velocidad en m/s
   limite: number | null; via: Via; actual: Nota | null; siguientes: Nota[]; pasado: boolean;
   situacion: 'ruta' | 'fuera' | 'sinSenal' | 'llegada'; hablar: Frase | null; recalcular: { desde: LatLon; rumbo: number | null } | null;
+  radar: { falta: number; limite: number | null } | null; descanso: number;      // descanso: cuantas veces ha tocado proponer parar
 }
-export const GUIA = { lejos: 26, pegado: 11, torcido: 50, lecturasFuera: 2, sinSenal: 3.5, olvido: 150, entreRecalculos: 5, entreAvisosFuera: 45, meta: 28, sobreLimite: 5, sobreLimiteTanto: 0.07, segundosSobreLimite: 3, entreAvisosLimite: 90, junto: 80, pararse: 35, antes: 150, entreBromas: 300, primeraBroma: 90, recta: 400, rectaSegundos: 18 };   // junto: metros alrededor de una parada (o del destino) donde salirse de la linea es normal: se entra a repostar o a aparcar
+export const GUIA = { lejos: 26, pegado: 11, torcido: 50, lecturasFuera: 2, sinSenal: 3.5, olvido: 150, entreRecalculos: 5, entreAvisosFuera: 45, meta: 28, sobreLimite: 5, sobreLimiteTanto: 0.07, segundosSobreLimite: 3, entreAvisosLimite: 90, junto: 80, pararse: 35, antes: 150, entreBromas: 300, primeraBroma: 90, recta: 400, rectaSegundos: 18, radarAntes: 20, radarMinimo: 300, radarTarde: 5, radarSeVe: 1000, cadaDescanso: 7200, esDescanso: 600 };   // junto: metros alrededor de una parada (o del destino) donde salirse de la linea es normal: se entra a repostar o a aparcar
 
 export class Guia {
   readonly ruta: Ruta; readonly notas: Nota[]; private a: AjustesCopiloto; private loc: Locutor; private ritmo: number;
@@ -20,11 +22,13 @@ export class Guia {
   private ultRecalculo = -1e9; private ultAvisoFuera = -1e9; private cola: Frase[] = []; private sinSenal = false; private llegado = false;
   private paradas: { d: number; punto: LatLon }[]; private hechas = 0;
   private limEntrada: number | null = null; private desdeLimite = -1; private ultLimite = -1e9; private veces = { fuera: 0, limite: 0, broma: 0 }; private ultBroma: number;
-  constructor(ruta: Ruta, a: AjustesCopiloto, op: { ritmo?: number; saludo?: boolean; t?: number; memoria?: Guia } = {}) {
+  private radares: RadarEnRuta[] = []; private dichos = new Map<string, number>(); private alVolante = 0; private quieto = 0; private descansos = 0; private antesT = -1;
+  constructor(ruta: Ruta, a: AjustesCopiloto, op: { ritmo?: number; saludo?: boolean; t?: number; memoria?: Guia; radares?: readonly Radar[] } = {}) {
     this.ruta = ruta; this.a = a; this.ritmo = op.ritmo ?? 1; this.notas = notasDe(ruta, a); this.loc = new Locutor(ruta, this.notas, a, this.ritmo); this.pos = ruta.puntos[0]!; this.rum = rumboEn(ruta.puntos, ruta.acum, 5); this.t = op.t ?? 0; this.ultBroma = this.t - GUIA.entreBromas + GUIA.primeraBroma; this.veces.broma = Math.floor(ruta.total); this.veces.limite = Math.floor(ruta.total);
     this.paradas = ruta.maniobras.filter((m) => m.clase === 'parada').map((m) => ({ d: m.d, punto: puntoEn(ruta.puntos, ruta.acum, m.d) }));
+    if (a.radares && op.radares) this.radares = enRuta(ruta, op.radares);
     if (op.saludo) this.cola.push(suceso('vamos', a.caracter, Math.floor(ruta.total)));
-    if (op.memoria) { const m = op.memoria; this.ultRecalculo = m.ultRecalculo; this.ultAvisoFuera = m.ultAvisoFuera; this.ultLimite = m.ultLimite; this.veces = m.veces; this.ultBroma = m.ultBroma; this.loc.libreEn = m.loc.libreEn; this.v = m.v; this.ultima = m.ultima; }
+    if (op.memoria) { const m = op.memoria; this.ultRecalculo = m.ultRecalculo; this.ultAvisoFuera = m.ultAvisoFuera; this.ultLimite = m.ultLimite; this.veces = m.veces; this.ultBroma = m.ultBroma; this.dichos = m.dichos; this.alVolante = m.alVolante; this.quieto = m.quieto; this.descansos = m.descansos; this.antesT = m.antesT; this.loc.libreEn = m.loc.libreEn; this.v = m.v; this.ultima = m.ultima; }
   }
   /** Avisa de que se ha terminado de hablar antes o despues de lo calculado. */
   callado(t: number) { this.loc.libreEn = t; }
@@ -76,6 +80,13 @@ export class Guia {
     if (this.fuera < GUIA.lecturasFuera && (tunel || sin < 90)) { const l = tramoEn(this.ruta, this.d).limite, k = l && this.limEntrada ? Math.min(1.35, Math.max(0.6, l / this.limEntrada)) : 1; this.d = Math.min(this.ruta.total - 5, this.paradas[this.hechas]?.d ?? Infinity, this.d + this.v * k * dt); this.pos = puntoEn(this.ruta.puntos, this.ruta.acum, this.d); this.rum = rumboEn(this.ruta.puntos, this.ruta.acum, this.d, 6); }
     return this.estado('sinSenal', null);
   }
+  /** El radar que viene. Se avisa una vez, sin quitarle el sitio a ninguna nota; en la pantalla se ve siempre. */
+  private radarCerca(): RadarEnRuta | null { return this.radares.find((r) => r.d > this.d - 5) ?? null; }
+  /** Tiempo al volante. Parar diez minutos seguidos cuenta como descanso. */
+  private cuenta() {
+    const dt = this.antesT < 0 ? 0 : Math.max(0, this.t - this.antesT); this.antesT = this.t; if (this.v < 1) { this.quieto += dt; if (this.quieto >= GUIA.esDescanso) this.alVolante = 0; } else this.quieto = 0;
+    this.alVolante += dt; if (this.a.descanso && this.alVolante >= GUIA.cadaDescanso) { this.alVolante = 0; this.descansos++; this.cola.push(suelta('descanso', 1)); }
+  }
   /** Recta de verdad: fuera de la ciudad, en marcha y sin ninguna curva delante, se cante o no. */
   private enRecta(via: Via): boolean { const f = this.d + Math.max(GUIA.recta, this.v * GUIA.rectaSegundos); return via !== 'ciudad' && this.v > 8 && !this.ruta.curvas.some((c) => c.n < 6 && c.fin > this.d && c.ini < f); }
   private situ(): Estado['situacion'] { return this.llegado ? 'llegada' : this.fuera >= GUIA.lecturasFuera ? 'fuera' : this.sinSenal ? 'sinSenal' : 'ruta'; }
@@ -88,14 +99,19 @@ export class Guia {
     const lim = tr.limite, kmh = this.v * 3.6, pasado = lim !== null && s === 'ruta' && kmh > lim + Math.max(GUIA.sobreLimite, lim * GUIA.sobreLimiteTanto);
     if (!pasado) this.desdeLimite = -1; else if (this.desdeLimite < 0) this.desdeLimite = this.t;
     if (pasado && this.a.avisoLimite && this.t - this.desdeLimite >= GUIA.segundosSobreLimite && this.t - this.ultLimite > GUIA.entreAvisosLimite && this.t >= this.loc.libreEn && !this.cola.length) { this.ultLimite = this.t; const b = broma('limite', this.veces.limite); this.cola.push(this.a.bromas && this.loc.libre(this.d, this.v, duracion(b.piezas, this.ritmo)) ? b : suceso('limite', this.a.caracter, this.veces.limite)); this.veces.limite++; }
+    this.cuenta();
+    const rad = s === 'ruta' || s === 'sinSenal' ? this.radarCerca() : null, faltaR = rad ? rad.d - this.d : 0;
     // hablar: primero las notas del camino; lo demas, cuando haya hueco
     let hablar: Frase | null = null;
     if (s === 'ruta' || s === 'sinSenal') hablar = this.loc.toca(this.d, this.v, this.t);
+    if (!hablar && rad && this.t >= this.loc.libreEn && this.v > 3 && this.t - (this.dichos.get(rad.clave) ?? -1e9) > 300 && faltaR < Math.max(GUIA.radarMinimo, this.v * GUIA.radarAntes) && faltaR > this.v * GUIA.radarTarde) {
+      const f = suelta('radar', 2), seg = duracion(f.piezas, this.ritmo); if (this.loc.libre(this.d, this.v, seg)) { hablar = f; this.dichos.set(rad.clave, this.t); this.loc.libreEn = this.t + seg; }
+    }
     if (!hablar && this.cola.length && this.t >= this.loc.libreEn) { hablar = this.cola.shift()!; this.loc.libreEn = this.t + duracion(hablar.piezas, this.ritmo); }
     if (!hablar && s === 'ruta' && this.a.bromas && !this.cola.length && !pasado && this.t >= this.loc.libreEn && this.t - this.ultBroma > GUIA.entreBromas && this.enRecta(tr.via)) {
       const b = broma('recta', this.veces.broma), seg = duracion(b.piezas, this.ritmo); if (this.loc.libre(this.d, this.v, seg)) { hablar = b; this.veces.broma++; this.ultBroma = this.t; this.loc.libreEn = this.t + seg; }
     }
     const i = this.notas.findIndex((n) => (n.clase === 'curva' ? n.fin : n.d) > this.d + 1), resto = i < 0 ? [] : this.notas.slice(i, i + 3);
-    return { posicion: this.pos, rumbo: this.rum, d: this.d, falta, segundos: this.ruta.total ? (this.ruta.segundos * falta) / this.ruta.total : 0, velocidad: this.v, limite: lim, via: tr.via, actual: resto[0] ?? null, siguientes: resto.slice(1), pasado: pasado && this.t - this.desdeLimite >= GUIA.segundosSobreLimite, situacion: s, hablar, recalcular };
+    return { posicion: this.pos, rumbo: this.rum, d: this.d, falta, segundos: this.ruta.total ? (this.ruta.segundos * falta) / this.ruta.total : 0, velocidad: this.v, limite: lim, via: tr.via, actual: resto[0] ?? null, siguientes: resto.slice(1), pasado: pasado && this.t - this.desdeLimite >= GUIA.segundosSobreLimite, situacion: s, hablar, recalcular, radar: rad && faltaR < GUIA.radarSeVe ? { falta: Math.max(0, faltaR), limite: rad.limite } : null, descanso: this.descansos };
   }
 }

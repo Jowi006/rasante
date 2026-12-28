@@ -10,6 +10,7 @@ import { di } from '../estado/viaje';
 import { dejaDeOir, escucha, hayDictado } from '../plataforma/dictado';
 import { motor } from '../plataforma/motor';
 import { cambia, ve, vuelve } from '../navega';
+import { cerrada, preciosGuardados } from '../estado/precios';
 import { alElegirParada, detalle } from './Buscar';
 const EN_MARCHA = 2.5, EJEMPLOS = ['Quiero ir a Murgia, pero antes pasa por la gasolinera', 'Llévame a casa pasando por el supermercado', 'Vamos a comer a Laguardia y luego a casa de mi tío'];
 // Mientras se busca un sitio que falta se cambia de pantalla: lo entendido se guarda aqui.
@@ -27,8 +28,8 @@ export function Encargo({ texto: primero, oir, sigue }: { texto?: string; oir?: 
   const hace = async (frase: string, hablado: boolean) => {
     const yo = ++turno.current; Keyboard.dismiss(); ponError(''); ponPlan(null); const e = estado(), pedido = entiende(frase); if (!pedido.destino && pedido.paradas.length) pedido.destino = pedido.paradas.pop()!;
     if (!pedido.destino) { ponError('No te he entendido. Prueba con una frase como las de abajo.'); return; } if (!e.zonas.length) { ponError('Falta un mapa. Descarga tu comunidad en Mapas.'); return; } if (!e.aqui) { ponError('Todavía no sé dónde estás. Espera unos segundos y prueba otra vez.'); return; }
-    ponFase('piensa');
-    try { const p = await resuelve({ bases: e.zonas.map((z) => z.base), motor, aqui: e.aqui.punto, evitar: e.ajustes.evitar, casa: e.casa, trabajo: e.trabajo, favoritos: e.favoritos, recientes: e.recientes }, pedido, detalle); if (!vivo.current || yo !== turno.current) return; memoria = { texto: frase, pedido, plan: p }; ponFase(''); if (p.destino && [...p.paradas, p.destino].every(claro)) sale(p, pedido, hablado); else ponPlan(p); }
+    ponFase('piensa'); await preciosGuardados();
+    try { const p = await resuelve({ bases: e.zonas.map((z) => z.base), motor, aqui: e.aqui.punto, evitar: e.ajustes.evitar, casa: e.casa, trabajo: e.trabajo, favoritos: e.favoritos, recientes: e.recientes, cerrado: cerrada }, pedido, detalle); if (!vivo.current || yo !== turno.current) return; memoria = { texto: frase, pedido, plan: p }; ponFase(''); if (p.destino && [...p.paradas, p.destino].every(claro)) sale(p, pedido, hablado); else ponPlan(p); }
     catch (x) { console.log('encargo', x); if (vivo.current && yo === turno.current) { ponFase(''); ponError('No he podido preparar el viaje. Prueba otra vez.'); } }
   };
   const dicta = async () => { ponFase('oye'); ponError(''); ponPlan(null); ponT(''); try { const x = await escucha((y) => { if (vivo.current) ponT(y); }); if (!vivo.current) return; ponFase(''); if (x) { ponT(x); void hace(x, true); } else ponError('No te he oído. Prueba otra vez.'); } catch { if (vivo.current) { ponFase(''); ponError('No puedo oírte. Mira que Rasante tenga permiso de micrófono y que haya internet, o escríbelo.'); } } };

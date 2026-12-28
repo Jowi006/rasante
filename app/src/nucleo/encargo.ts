@@ -62,7 +62,7 @@ export function entiende(frase: string): Encargo {
 export function esEncargo(t: string): boolean { if (t.trim().split(/\s+/).length < 3) return false; const e = entiende(t); return !!e.destino && (e.paradas.length > 0 || normaliza(e.destino) !== normaliza(t)); }
 
 export interface Guardado { nombre: string; detalle: string; punto: LatLon; tipo: string; propio?: boolean }
-export interface Mundo { bases: Base[]; motor: Motor; aqui: LatLon; evitar: Evitar; casa: Guardado | null; trabajo: Guardado | null; favoritos: Guardado[]; recientes: Guardado[] }
+export interface Mundo { bases: Base[]; motor: Motor; aqui: LatLon; evitar: Evitar; casa: Guardado | null; trabajo: Guardado | null; favoritos: Guardado[]; recientes: Guardado[]; cerrado?: (l: Lugar) => boolean }   // cerrado: si se sabe que ahora no abre
 /** Un sitio del viaje. falta: lo que hay que preguntar a la persona porque no se sabe donde esta. */
 export interface Punto { dicho: string; sitio: Guardado | null; falta?: 'casa' | 'trabajo' | 'guardar' | 'buscar' | 'mapa'; duda?: boolean }
 export interface Plan { destino: Punto | null; paradas: Punto[] }
@@ -103,10 +103,10 @@ async function junto(bases: Base[], p: Pedido, linea: LatLon[], acum: number[], 
 /** El que menos entretiene, medido con rutas de verdad (hay gasolineras al otro lado de la autovia). */
 async function dePaso(m: Mundo, p: Pedido, de: LatLon, a: LatLon): Promise<Lugar | null> {
   const r = (await calcula(m.motor, [de, a], 'rapida', m.evitar))[0]!, c: Lugar[] = [];
-  for (const margen of [600, 2500, 8000]) { for (const x of await junto(m.bases, p, r.puntos, r.acum, margen)) if (c.length < 4 && !c.some((y) => y.clave === x.l.clave || metros(y.punto, x.l.punto) < 120)) c.push(x.l); if (c.length >= 2) break; }
+  for (const margen of [600, 2500, 8000]) { for (const x of await junto(m.bases, p, r.puntos, r.acum, margen)) if (c.length < 4 && !m.cerrado?.(x.l) && !c.some((y) => y.clave === x.l.clave || metros(y.punto, x.l.punto) < 120)) c.push(x.l); if (c.length >= 2) break; }
   let mejor: Lugar | null = null, t = Infinity; for (const l of c) { try { const s = (await calcula(m.motor, [de, l.punto, a], 'rapida', m.evitar))[0]!.segundos; if (s < t - 20) { t = s; mejor = l; } } catch { /* a ese no se llega */ } } return mejor;
 }
-async function cercano(m: Mundo, p: Pedido, c: LatLon): Promise<Lugar | null> { return (await cercaDe(m.bases, p.tipos, c, 200)).find(p.vale) ?? null; }
+async function cercano(m: Mundo, p: Pedido, c: LatLon): Promise<Lugar | null> { const l = (await cercaDe(m.bases, p.tipos, c, 200)).filter(p.vale); return l.find((x) => !m.cerrado?.(x)) ?? l[0] ?? null; }
 
 /** Ciudades que se piden por su nombre a secas. Si no estan en los mapas se dice, en vez de llevar a «Almacenes Barcelona». */
 const CIUDADES = new Set('a coruna|coruna|albacete|alicante|almeria|avila|badajoz|barcelona|bilbao|bilbo|burgos|caceres|cadiz|castellon|ceuta|ciudad real|cordoba|cuenca|donostia|san sebastian|gijon|girona|gerona|granada|guadalajara|huelva|huesca|iruna|jaen|las palmas|leon|lleida|lerida|logrono|lugo|madrid|malaga|melilla|murcia|orense|ourense|oviedo|palencia|palma|pamplona|pontevedra|salamanca|santander|santiago|segovia|sevilla|soria|tarragona|tenerife|teruel|toledo|valencia|valladolid|vigo|vitoria|vitoria gasteiz|gasteiz|zamora|zaragoza|benidorm|marbella|cartagena|irun|eibar'.split('|'));

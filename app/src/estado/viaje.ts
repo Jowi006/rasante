@@ -7,6 +7,9 @@ import { duracion, ponMedidas, suelta, type Frase, type Pieza } from '../nucleo/
 import { recorre, type OpcionesSim } from '../nucleo/simulador';
 import { calcula, type Opcion } from '../nucleo/planifica';
 import type { LatLon, Ruta } from '../nucleo/tipos';
+import { dondeParar, type Descanso } from '../nucleo/parar';
+import type { Radar } from '../nucleo/radares';
+import RADARES from '../datos/radares.json';
 import { PAQUETES } from '../voces';
 import { ajusta, estado, recuerda, type Sitio } from './tienda';
 import type { Trozo } from '../plataforma/voz.tipos';
@@ -31,20 +34,24 @@ function recibe(e: EstadoGuia) {
 }
 export function lectura(l: Lectura) { if (G) recibe(G.gps(l)); }
 
-async function recalcula(desde: LatLon, rumbo: number | null, salta = false) {
+async function recalcula(desde: LatLon, rumbo: number | null, op: { salta?: boolean; antes?: Sitio } = {}) {
   if (!V || V.recalculando) return; const este = V.empezado; avisa({ recalculando: true });
   try {
-    const quedan = V.paradas.slice((G?.paradasHechas ?? 0) + (salta ? 1 : 0)), a = estado().ajustes, sitios = [desde, ...quedan.map((p) => p.punto), V.destino.punto], estilo = V.opcion.estilo === 'corta' ? 'corta' : 'rapida', r = (await calcula(motor, sitios, estilo, a.evitar, { rumbo }).catch((e) => { if (rumbo === null) throw e; return calcula(motor, sitios, estilo, a.evitar); }))[0]!;
-    if (!V || !G || V.empezado !== este) return; G = new Guia(r, copiloto(), { ritmo: a.ritmo, memoria: G, t: sim ? sim.t : Date.now() / 1000 }); avisa({ ruta: r, paradas: quedan, hechas: 0, recalculando: false, aviso: null }); if (sim) sim.sigue(r);
+    const quedan = [...(op.antes ? [op.antes] : []), ...V.paradas.slice((G?.paradasHechas ?? 0) + (op.salta ? 1 : 0))], a = estado().ajustes, sitios = [desde, ...quedan.map((p) => p.punto), V.destino.punto], estilo = V.opcion.estilo === 'corta' ? 'corta' : 'rapida', r = (await calcula(motor, sitios, estilo, a.evitar, { rumbo }).catch((e) => { if (rumbo === null) throw e; return calcula(motor, sitios, estilo, a.evitar); }))[0]!;
+    if (!V || !G || V.empezado !== este) return; G = new Guia(r, copiloto(), { ritmo: a.ritmo, memoria: G, radares: RADARES as unknown as Radar[], t: sim ? sim.t : Date.now() / 1000 }); avisa({ ruta: r, paradas: quedan, hechas: 0, recalculando: false, aviso: null }); if (sim) sim.sigue(r);
   } catch { if (V?.empezado !== este) return; avisa({ recalculando: false, aviso: 'No encuentro camino por aquí' }); void habla(suelta('sin_ruta')); }
 }
 /** Quita la siguiente parada y sigue hacia lo que quede. */
-export function saltaParada() { if (V && G && V.paradas.length > V.hechas) void recalcula(V.guia.posicion, V.guia.velocidad > 3 ? V.guia.rumbo : null, true); }
-const copiloto = () => { ponMedidas(PAQUETES[estado().ajustes.voz.paquete ?? '']?.segundos); const { nivel, rally, caracter, avisoLimite, bromas } = estado().ajustes; return { nivel, rally, caracter, avisoLimite, bromas }; };
+export function saltaParada() { if (V && G && V.paradas.length > V.hechas) void recalcula(V.guia.posicion, V.guia.velocidad > 3 ? V.guia.rumbo : null, { salta: true }); }
+/** Para antes en un sitio y despues sigue con lo que hubiera. */
+export function paraEn(s: Sitio) { if (V && G) void recalcula(V.guia.posicion, V.guia.velocidad > 3 ? V.guia.rumbo : null, { antes: s }); }
+/** Sitios por delante donde parar sin salirse apenas. */
+export async function buscaDescanso(): Promise<Descanso[]> { if (!V || !G) return []; return dondeParar(estado().zonas.map((z) => z.base), motor, V.ruta, G.metros, [...V.paradas.slice(V.hechas).map((p) => p.punto), V.destino.punto], estado().ajustes.evitar); }
+const copiloto = () => { ponMedidas(PAQUETES[estado().ajustes.voz.paquete ?? '']?.segundos); const { nivel, rally, caracter, avisoLimite, bromas, radares, descanso } = estado().ajustes; return { nivel, rally, caracter, avisoLimite, bromas, radares, descanso }; };
 
 /** prueba: recorre la ruta con el simulador, sin moverse del sitio. */
 export async function empieza(o: { destino: Sitio; paradas: Sitio[]; opcion: Opcion; prueba?: boolean; sim?: OpcionesSim }) {
-  await termina(); const r = o.opcion.ruta; G = new Guia(r, copiloto(), { saludo: true, ritmo: estado().ajustes.ritmo, t: o.prueba ? 0 : Date.now() / 1000 });
+  await termina(); const r = o.opcion.ruta; G = new Guia(r, copiloto(), { saludo: true, radares: RADARES as unknown as Radar[], ritmo: estado().ajustes.ritmo, t: o.prueba ? 0 : Date.now() / 1000 });
   V = { destino: o.destino, paradas: o.paradas, opcion: o.opcion, ruta: r, guia: G.reloj(0), recalculando: false, prueba: !!o.prueba, terminado: false, hechas: 0, empezado: Date.now(), aviso: null }; recuerda(o.destino); avisa({});
   if (o.prueba) { sim = new Simulacion(r, o.sim ?? {}); sim.arranca(); } else { await gps.empieza(lectura); tic = setInterval(() => { if (G) recibe(G.reloj(Date.now() / 1000)); }, 1000); }
 }

@@ -141,6 +141,8 @@
   "broma_recta5": 1.99,
   "broma_limite1": 3.34,
   "broma_limite2": 1.88,
-  "broma_limite3": 2.29
+  "broma_limite3": 2.29,
+  "radar": 1.66,
+  "descanso": 2.0
  }
 }

@@ -15,6 +15,7 @@ import { motor } from '../plataforma/motor';
 import { cambia, ve, vuelve } from '../navega';
 import { alElegirParada } from './Buscar';
 import { prepara } from './Salida';
+import { avisaLlegada } from './avisa';
 const NOMBRE = { rapida: 'Rápida', corta: 'Corta', curvas: 'De curvas' } as const, EV: [keyof Evitar, string][] = [['peajes', 'Peajes'], ['autopistas', 'Autopistas'], ['tierra', 'Tierra'], ['ferris', 'Ferris']];
 /** La ruta estirada: cada curva en su sitio y con su color. De un vistazo se ve cual tiene mas. */
 export function Tira({ r }: { r: Ruta }) { const C = useTema(); return <Svg width="100%" height={8} viewBox="0 0 300 8" preserveAspectRatio="none"><Rect width={300} height={8} rx={2} fill={C.apagado} />{r.curvas.filter((c) => c.n <= 5).map((c) => <Rect key={c.ini} x={(c.ini / r.total) * 300} width={Math.max(1.4, ((c.fin - c.ini) / r.total) * 300)} height={8} fill={DUREZA[c.n]} />)}</Svg>; }
@@ -41,6 +42,7 @@ export function Rutas({ destino, paradas, estilo: pedido }: { destino: Sitio; pa
         <Pressable accessibilityRole="button" onPress={() => ponAbre(!abre)} style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 48, alignItems: 'center', marginTop: 4 }}><T t={16} medio style={{ flex: 1 }}>{frase}</T><T t={16} peso="fuerte">{abre ? 'Cerrar' : 'Cambiar'}</T></Pressable>
         {abre ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>{EV.map(([k, n]) => <Pressable key={k} accessibilityRole="checkbox" accessibilityState={{ checked: evitar[k] }} onPress={() => ajusta({ evitar: { ...evitar, [k]: !evitar[k] } })} style={{ height: 48, paddingHorizontal: 16, borderRadius: 7, flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: evitar[k] ? C.accion : C.papel }}>{evitar[k] ? <Icono de="ok" t={18} color={C.sobreAccion} /> : null}<T t={17} color={evitar[k] ? C.sobreAccion : undefined} style={{ marginTop: 2 }}>{n}</T></Pressable>)}</View> : null}
         <Pressable accessibilityRole="button" onPress={() => { alElegirParada((s) => cambia({ p: 'rutas', destino, paradas: [...paradas, s] })); ve({ p: 'buscar', para: 'parada' }); }} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 48 }}><Icono de="parada" t={24} /><T t={17} peso="media" style={{ marginTop: 2 }}>Añadir una parada</T></Pressable>
+        {sel ? <Pressable accessibilityRole="button" onPress={() => void avisaLlegada(destino.nombre, Date.now() + sel.ruta.segundos * 1000)} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 48 }}><Icono de="reloj" t={24} /><T t={17} peso="media" style={{ marginTop: 2 }}>Avisar de cuándo llego</T></Pressable> : null}
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 22, paddingBottom: i.bottom + 14, paddingTop: 8 }}><Boton tono="suave" apagado={!sel} alPulsar={() => sale(true)} style={{ paddingHorizontal: 20 }}>Probar</Boton><Boton apagado={!sel} alPulsar={() => sale(false)} style={{ flex: 1 }}>Salir</Boton></View>
     </View></View>;

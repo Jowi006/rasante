@@ -4,6 +4,7 @@ import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { MARCA, useTema } from './tema';
 // Iconos de linea dibujados para la aplicacion, todos en una rejilla de 24.
 const C: Record<string, React.ReactNode> = {
+  radar: <Path d="M4 7h12v9H4zM16 10l4-2v7l-4-2M10 16v5M7 21h6M8 11.500h4" />,
   lapiz: <Path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19 4 20ZM14 6.500l3.500 3.500" />,
   lupa: <><Circle cx="10.5" cy="10.5" r="6" /><Path d="m15 15 5 5" /></>, micro: <><Rect x="9" y="3" width="6" height="11" rx="3" /><Path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" /></>,
   casa: <Path d="M4 11 12 4.5 20 11v9h-5.5v-5h-5v5H4Z" />, curro: <><Rect x="3.5" y="8" width="17" height="11.5" rx="1.5" /><Path d="M9 8V5h6v3M3.5 13h17" /></>, reloj: <><Circle cx="12" cy="12" r="8" /><Path d="M12 7.5V12l3 2" /></>,
