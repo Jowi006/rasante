@@ -31,7 +31,8 @@ export function recorta(pcm, hz = 24000) {
 if (arg('indice') !== undefined) { indice(); sal('Lista de voces al dia.', 0); }   // tras voces_libres.py
 if (arg('quitar')) { const d = arg('quitar'); if (!/^[a-z0-9-]+$/.test(d)) sal('Nombre de carpeta no válido.'); fs.rmSync(path.join(DEST, d), { recursive: true, force: true }); indice(); sal(`Voz ${d} quitada.`, 0); }
 const FC = path.join(AQUI, 'clave.txt'); if (!fs.existsSync(FC)) sal('Falta voces/clave.txt. Copia clave.ejemplo.txt con ese nombre y pega dentro tu clave de ElevenLabs. No la pegues nunca en el chat.');
-const clave = fs.readFileSync(FC, 'utf8').split(/\r?\n/).map((x) => x.trim()).find((x) => x && !x.startsWith('#')); if (!clave || /AQUI/.test(clave)) sal('voces/clave.txt está sin rellenar.');
+const FT = fs.readFileSync(FC, 'utf8'), clave = FT.match(/sk_[A-Za-z0-9]{20,}/)?.[0] ?? FT.split(/\r?\n/).map((x) => x.trim()).find((x) => x && !x.startsWith('#') && !/AQUI/.test(x)); if (!clave)   // vale aunque la pegue en otra linea
+  sal('voces/clave.txt está sin rellenar.');
 const limpio = (t) => String(t).replaceAll(clave, '(clave)').slice(0, 400);
 async function pide(ruta, op = {}) { const r = await fetch(API + ruta, { ...op, headers: { 'xi-api-key': clave, 'Content-Type': 'application/json' } }); if (r.ok) return r; const t = limpio(await r.text().catch(() => '')); const e = new Error(r.status === 401 ? `ElevenLabs no acepta la clave o le falta un permiso. ${t}` : r.status === 402 || /library|paid_plan/i.test(t) ? `Esa voz es de la biblioteca y el plan gratis no deja usarla desde un programa. Crea una voz propia en «Voice Design». ${t}` : `ElevenLabs responde ${r.status}. ${t}`); e.estado = r.status; throw e; }
 
