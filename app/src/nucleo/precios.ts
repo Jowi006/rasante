@@ -18,6 +18,10 @@ export function surtidorEn(p: Precios | null, q: LatLon, tope = 130): Surtidor |
 }
 export const precio = (s: Surtidor | null, c: Combustible): number => (s ? s[2 + COMBUSTIBLES.findIndex(([k]) => k === c)] as number : 0);
 export const euros = (n: number) => `${n.toFixed(3).replace('.', ',')} €`;
+/** El precio de lo que se ha pedido: lo dicho en la frase manda sobre lo elegido en Ajustes. «Gasolina» a secas es la suya, o la 95 si lleva diesel. */
+export function precioDicho(p: Precios | null, q: LatLon, c: Combustible | 'gasolina' | null, suyo: Combustible): { euros: number; de: string } | null {
+  const k: Combustible = c === null ? suyo : c === 'gasolina' ? (suyo === 'g98' ? 'g98' : 'g95') : c, e = precio(surtidorEn(p, q), k); return e ? { euros: e, de: { g95: 'Gasolina 95', g98: 'Gasolina 98', diesel: 'Diésel', glp: 'GLP' }[k] } : null;
+}
 const DIAS = 'LMXJVSD';
 /** Si esta abierta a esa hora. null: el horario no se entiende. Formas: «L-D: 24H», «L-V: 06:00-22:00; S: 07:00-14:00». */
 export function abierta(horario: string, f: Date): boolean | null {

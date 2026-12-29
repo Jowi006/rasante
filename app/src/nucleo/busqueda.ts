@@ -107,6 +107,31 @@ export async function cercaDe(bases: Base[], tipos: string[], c: LatLon, maximo 
   }
   return [];
 }
+// La columna c dice de que es cada tienda y que cocina hace cada restaurante. Los mapas de antes no la traen: ahi solo vale el nombre.
+const CON_CLASE = new WeakMap<Base, Promise<boolean>>();
+const conClase = (b: Base) => { let p = CON_CLASE.get(b); if (!p) { p = b.todas<{ name: string }>("SELECT name FROM pragma_table_info('lugares') WHERE name='c'").then((x) => x.length > 0).catch(() => false); CON_CLASE.set(b, p); } return p; };
+export interface Filtro { tipos: string[]; clases: string[]; nombres: string[]; cadenas?: string[] }
+export type ConClase = Lugar & { clase: string[] };
+const tieneNombre = (n: string, l: string[]) => { const x = ` ${normaliza(n)} `; return l.some((p) => x.includes(` ${p} `) || x.includes(` ${p}s `) || x.includes(` ${p}es `)); };
+/** La cadena va delante: «Decathlon Vitoria» si, «Óptica 2000 El Corte Inglés» no. */
+const esCadena = (n: string, l: string[]) => { const x = `${normaliza(n)} `; return l.some((p) => x.startsWith(`${p} `)); };
+export { esCadena, tieneNombre };
+/** Los sitios de esas clases (o con esas palabras en el rotulo) dentro de una caja: oeste, sur, este, norte. */
+export async function enClase(bases: Base[], [o, s, e, n]: [number, number, number, number], f: Filtro): Promise<ConClase[]> {
+  const lista = f.tipos.map((t) => `'${t.replace(/\W/g, '')}'`).join(','), out: ConClase[] = [], centro: LatLon = [(s + n) / 2, (o + e) / 2], suelto = (p: string) => `%${p.replace(/[aeioun]/g, '_')}%`;   // las vocales pueden llevar acento
+  for (const b of bases) {
+    const hay = await conClase(b), cond = [...(hay ? f.clases.map((c) => [`l.c LIKE ? ESCAPE '\\'`, `% ${c.replace(/_/g, '\\_')} %`]) : []), ...[...f.nombres, ...(f.cadenas ?? [])].map((p) => ['l.n LIKE ?', suelto(p)])]; if (!cond.length) continue;
+    for (const x of await b.todas<Fila & { c: string | null }>(`SELECT ${COLS}${hay ? ',l.c' : ',NULL AS c'} FROM lugares l WHERE l.k IN (${lista}) AND l.la BETWEEN ? AND ? AND l.lo BETWEEN ? AND ? AND (${cond.map((c) => c[0]).join(' OR ')}) LIMIT 4000`, [s, n, o, e, ...cond.map((c) => c[1]!)])) {
+      const clase = (x.c ?? '').split(' ').filter(Boolean); if (!clase.some((c) => f.clases.includes(c)) && !tieneNombre(x.n, f.nombres) && !esCadena(x.n, f.cadenas ?? [])) continue;
+      out.push({ clave: `${b.zona}/${x.id}`, zona: b.zona, id: x.id, nombre: x.n, tipo: x.k, municipio: x.mun, direccion: x.dir ?? '', punto: [x.la, x.lo], portales: 0, lejos: metros(centro, [x.la, x.lo]), puntos: 1, clase });
+    }
+  }
+  return sinRepetir(out.sort((a, b) => a.lejos - b.lejos)) as ConClase[];
+}
+/** Lo mismo alrededor de un punto: se abre el circulo hasta tener donde elegir. */
+export async function cercaClase(bases: Base[], c: LatLon, f: Filtro, bastan = 4): Promise<ConClase[]> {
+  let l: ConClase[] = []; for (const km of [3, 10, 30, 80]) { const g = km / 111, h = g / Math.cos((c[0] * Math.PI) / 180); l = (await enClase(bases, [c[1] - h, c[0] - g, c[1] + h, c[0] + g], f)).filter((x) => x.lejos <= km * 1000); if (l.length >= bastan) break; } return l;
+}
 /** Si lo escrito es una categoria («gasolinera»), cual. */
 export function categoriaDe(q: string): string[] | null { const n = normaliza(q); return CATEGORIAS.find((c) => c.palabras.some((p) => n === p || n === `${p}s` || n === `${p}es`))?.tipos ?? null; }
 

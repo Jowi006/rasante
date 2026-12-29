@@ -1,5 +1,7 @@
-import { busca, categoriaDe, cercaDe, enCaja, type Base, type Lugar } from './busqueda.ts';
+import { antojoDe, apartaAntojos, devuelveAntojos, DE_TODO, type Antojo, type Clase } from './antojos.ts';
+import { busca, categoriaDe, cercaClase, enClase, esCadena, tieneNombre, type ConClase, cercaDe, enCaja, type Base, type Lugar } from './busqueda.ts';
 import { metros, proyecta } from './geo.ts';
+import type { Combustible } from './precios.ts';
 import { calcula, type Motor } from './planifica.ts';
 import type { Estilo, Evitar } from './peticion.ts';
 import { fonetica, normaliza } from './texto.ts';
@@ -10,12 +12,12 @@ export interface Encargo { destino: string | null; paradas: string[]; evitar: (k
 const MINUS = (s: string) => ` ${s.toLowerCase().replace(/[¿?¡!«»"“”]/g, ' ').replace(/\.(?=\s|$)/g, ' , ').replace(/[;:]/g, ' , ').replace(/,/g, ' , ').replace(/\s+/g, ' ').trim()} `;
 const SOBRA = /\b(?:oye|hola|rasante|copiloto|por favor|porfa|venga|vale|bueno|mira|a ver|eh|pues|tambi[eé]n|directamente|r[aá]pidamente|un momento|un momentito|un segundo|primero que nada)(?=\s)/g;
 const EVITA: [RegExp, keyof Evitar][] = [[/\s(?:y )?(?:sin|evita(?:ndo|r)?|no quiero)(?: pagar| usar| coger| los| las| el)* peajes?(?=\s)/, 'peajes'], [/\s(?:y )?(?:sin|evita(?:ndo|r)?|no quiero)(?: usar| coger| ir por| las| la)* auto(?:pistas?|v[ií]as?)(?=\s)/, 'autopistas'], [/\s(?:y )?(?:sin|evita(?:ndo|r)?|no quiero)(?: usar| coger| los| el)* ferr(?:is?|ys?)(?=\s)/, 'ferris'], [/\s(?:y )?(?:sin|evita(?:ndo|r)?|no quiero)(?: usar| coger| ir por| los| las)* (?:caminos? de |pistas? de |carreteras? de )?tierra(?=\s)/, 'tierra']];
-const ESTILO: [RegExp, Estilo][] = [[/\s(?:por|con|y por)?\s*(?:la|una|el|un)? ?(?:ruta|carretera|camino|carreteras)? ?(?:con|de) (?:muchas |m[aá]s )?curvas(?=\s)/, 'curvas'], [/\s(?:por )?(?:la|el) (?:ruta |camino )?m[aá]s cort[oa](?=\s)/, 'corta'], [/\s(?:por )?(?:la|el) (?:ruta |camino )?m[aá]s r[aá]pid[oa](?=\s)|\slo m[aá]s r[aá]pido(?: posible)?(?=\s)/, 'rapida']];
+const ESTILO: [RegExp, Estilo][] = [[/\s(?:por|con|y por)?\s*(?:la|una|el|un)? ?(?:ruta|carretera|camino|carreteras)? ?(?:con|de) (?:muchas |m[aá]s )?curvas(?=\s)/, 'curvas'], [/\s(?:por )?(?:la|el) (?:ruta |camino |carretera )?m[aá]s cort[oa](?=\s)/, 'corta'], [/\s(?:por )?(?:la|el) (?:ruta |camino |carretera )?m[aá]s r[aá]pid[oa](?=\s)|\slo m[aá]s r[aá]pido(?: posible)?(?=\s)/, 'rapida']];
 
 // Verbos que dicen a donde se va («d»), por donde se pasa («p») o que toca despues («s»). El orden importa: primero los largos.
 const IR = '(?:(?:me )?(?:quiero|quisiera|querr[ií]a|quer[ií]a|necesito|tengo que|tenemos que|hay que|vamos a|voy a|podemos|puedes|me gustar[ií]a|queremos|quieres) )?', A = '(?:a|al|hasta|para|hacia)', POR = '(?:por|en|a|al)';
 const PASA = `(?:pasar(?:me|nos)?|pasando|pasa|pasamos|parar(?:me|nos)?|parando|para|paramos|parada|hacer una parada|haciendo una parada|haz una parada|con (?:una )?parada|una parada|entrar|recoger|recogiendo|buscar|dejar|coger|comprar|visitar|ver|tomar|desayunar|acercarme|acercarnos)`;
-const VE = `(?:ir(?:me|nos)?|vamos|voy|vete|llevar|ll[eé]vame|ll[eé]vanos|llevarme|llevarnos|gu[ií]ame|llegar|llegando|acabar|acabando|terminar|terminando|volver|vuelve|volvemos|navega|navegar|marcharme|salir|yendo|dirigirme|hazme (?:una|la) ruta|haz (?:una|la) ruta|ponme (?:una|la)? ?ruta|pon (?:una|la)? ?ruta|ruta|camino|ponme rumbo|rumbo|viaje)`;
+const VE = `(?:ir(?:me|nos)?|vamos|voy|vete|llevar|ll[eé]vame|ll[eé]vanos|llevarme|llevarnos|gu[ií]ame|llegar|llegando|acabar|acabando|terminar|terminando|volver|vuelve|volvemos|navega|navegar|marcharme|salir|yendo|dirigirme|hazme (?:una|la) ruta|haz (?:una|la) ruta|ponme (?:una|la)? ?ruta|pon (?:una|la)? ?ruta|ruta|camino|pon(?:me)? rumbo|rumbo|viaje)`;
 const ANTES = '(?:pero |y |aunque |solo que )*(?:antes(?: de (?:nada|eso|ir|llegar|todo))?|primero|de camino|por el camino|de paso|en el camino|en medio|entre medias)', LUEGO = '(?:y |pero |, )*(?:luego|despu[eé]s|m[aá]s tarde|al final|finalmente|por [uú]ltimo|a continuaci[oó]n|desde ah[ií]|de ah[ií])';
 const R = (s: string) => new RegExp(`\\s${s}(?=\\s)`, 'g');
 type Papel = 'd' | 'p' | 's' | 'a' | 'j';
@@ -33,10 +35,11 @@ export function entiende(frase: string): Encargo {
   let t = MINUS(frase); const evitar: (keyof Evitar)[] = []; let estilo: Estilo | null = null;
   for (const [r, k] of EVITA) if (r.test(t)) { evitar.push(k); t = t.replace(r, ' '); } for (const [r, k] of ESTILO) if (r.test(t)) { estilo ??= k; t = t.replace(r, ' '); }
   t = t.replace(/ desde (?:aqu[ií]|donde estoy|(?:mi )?casa|el trabajo)(?= )/, ' '); t = ` ${t.replace(SOBRA, ' ').replace(/\s+/g, ' ').trim()} `;
+  const { t: sin, dichos } = apartaAntojos(t); t = sin.replace(/^ (?:necesito|b[uú]sca(?:me)?|encu[eé]ntra(?:me)?|(?:dime )?d[oó]nde (?:hay|est[aá])) (?=una? |el |la )/, ' llévame a ');
   // las formas de decir «gasolinera» o «comer» sin nombrarlas
   t = t.replace(/ (?:a )?(?:comer|cenar|almorzar)(?: algo)? (?:a|en) (?=(?:la )?casa |mi )/g, ' a ').replace(/ (?:a )?(?:comer|cenar|almorzar)(?: algo)? (?:a|en) (?!un|el |alg)/g, ' a un restaurante en ');
   t = t.replace(/ (?:a )?(?:echar|echando|poner|poniendo|coger|pillar|llenar) (?:de )?(?:el dep[oó]sito(?: de gasolina)?|gasolina|gasoil|di[eé]sel|combustible)(?= )/g, ' por una gasolinera').replace(/ (?:a )?(?:repostar|repostando)(?: gasolina| gasoil)?(?= )/g, ' por una gasolinera').replace(/ (?:a )?(?:cargar|cargando) (?:el coche|la bater[ií]a)(?= )/g, ' por un cargador').replace(/ (?:a )(?:comer|cenar|almorzar)(?: algo)?(?= )/g, ' por un restaurante').replace(/ (?:un sitio|algún sitio|algun sitio|alg[uú]n lado) (?:para|donde) (?:comer|cenar)(?= )/g, ' un restaurante').replace(/ (?:comer|cenar|almorzar)(?: algo)?(?= )/g, ' por un restaurante').replace(/ (?:en|por) por (?=una? )/g, ' por ');
-  t = t.replace(/ (quiero|necesito|tengo que|hay que|vamos|voy|parar|paro|para) por (una?) (gasolinera|cargador|restaurante)(?= )/g, ' pasar por $2 $3').replace(/ (antes|primero|luego|despu[eé]s) por (una?) (gasolinera|cargador|restaurante)(?= )/g, ' $1 pasar por $2 $3').replace(/ y por (una?) (gasolinera|cargador|restaurante)(?= )/g, ' y pasar por $1 $2').replace(/ (?:ir|voy|vamos|quiero ir) por (una?) (gasolinera|cargador|restaurante)(?= )/g, ' ir a $1 $2');
+  t = t.replace(/ (quiero|necesito|tengo que|hay que|vamos|voy|parar|paro|para) por (una?) (gasolinera|cargador|restaurante|zzq\d)(?= )/g, ' pasar por $2 $3').replace(/ (antes|primero|luego|despu[eé]s) por (una?) (gasolinera|cargador|restaurante|zzq\d)(?= )/g, ' $1 pasar por $2 $3').replace(/ y por (una?) (gasolinera|cargador|restaurante|zzq\d)(?= )/g, ' y pasar por $1 $2').replace(/ (?:ir|voy|vamos|quiero ir) por (una?) (gasolinera|cargador|restaurante|zzq\d)(?= )/g, ' ir a $1 $2');
   // se busca siempre la marca que empieza antes; a igual sitio, la mas larga
   const trozos: { papel: Papel; texto: string }[] = []; let papel = 'd' as Papel, implicito = true;
   for (let i = 0; ;) {
@@ -56,15 +59,16 @@ export function entiende(frase: string): Encargo {
   if (!destino && paradas.length && trozos.some((x) => x.papel === 's')) destino = paradas.pop()!;
   // «a Vitoria, a la calle Dato 12» es un solo sitio
   const c = destino?.match(/^(.+?)(?: ,)? (?:a|en) (?:la |el )?((?:calle|avenida|plaza|paseo|portal) .+)$/); if (c) destino = `${c[2]}, ${c[1]}`;
-  return { destino, paradas, evitar, estilo };
+  if (!destino && dichos.length && paradas.length) destino = paradas.pop()!;
+  return { destino: destino && devuelveAntojos(destino, dichos), paradas: paradas.map((p) => devuelveAntojos(p, dichos)), evitar, estilo };
 }
 /** Si lo escrito en el buscador es un viaje entero y no un nombre. */
 export function esEncargo(t: string): boolean { if (t.trim().split(/\s+/).length < 3) return false; const e = entiende(t); return !!e.destino && (e.paradas.length > 0 || normaliza(e.destino) !== normaliza(t)); }
 
 export interface Guardado { nombre: string; detalle: string; punto: LatLon; tipo: string; propio?: boolean }
-export interface Mundo { bases: Base[]; motor: Motor; aqui: LatLon; evitar: Evitar; casa: Guardado | null; trabajo: Guardado | null; favoritos: Guardado[]; recientes: Guardado[]; cerrado?: (l: Lugar) => boolean }   // cerrado: si se sabe que ahora no abre
+export interface Mundo { bases: Base[]; motor: Motor; aqui: LatLon; evitar: Evitar; casa: Guardado | null; trabajo: Guardado | null; favoritos: Guardado[]; recientes: Guardado[]; precio?: (p: LatLon, c: Combustible | 'gasolina' | null) => { euros: number; de: string } | null; cerrado?: (l: Lugar) => boolean }   // cerrado: si se sabe que ahora no abre
 /** Un sitio del viaje. falta: lo que hay que preguntar a la persona porque no se sabe donde esta. */
-export interface Punto { dicho: string; sitio: Guardado | null; falta?: 'casa' | 'trabajo' | 'guardar' | 'buscar' | 'mapa'; duda?: boolean }
+export interface Punto { dicho: string; sitio: Guardado | null; falta?: 'casa' | 'trabajo' | 'guardar' | 'buscar' | 'mapa'; duda?: boolean; nota?: string; otras?: Guardado[] }   // otras: habia mas de uno que valia, para poder cambiar
 export interface Plan { destino: Punto | null; paradas: Punto[] }
 
 const DET = /^(?:el|la|los|las|un|una|unos|unas|alguna?|cualquier|mi|mis|nuestra|nuestro|a)\s+/, sinDet = (s: string) => { let x = s; while (DET.test(x)) x = x.replace(DET, ''); return x; };
@@ -112,9 +116,51 @@ async function cercano(m: Mundo, p: Pedido, c: LatLon): Promise<Lugar | null> { 
 const CIUDADES = new Set('a coruna|coruna|albacete|alicante|almeria|avila|badajoz|barcelona|bilbao|bilbo|burgos|caceres|cadiz|castellon|ceuta|ciudad real|cordoba|cuenca|donostia|san sebastian|gijon|girona|gerona|granada|guadalajara|huelva|huesca|iruna|jaen|las palmas|leon|lleida|lerida|logrono|lugo|madrid|malaga|melilla|murcia|orense|ourense|oviedo|palencia|palma|pamplona|pontevedra|salamanca|santander|santiago|segovia|sevilla|soria|tarragona|tenerife|teruel|toledo|valencia|valladolid|vigo|vitoria|vitoria gasteiz|gasteiz|zamora|zaragoza|benidorm|marbella|cartagena|irun|eibar'.split('|'));
 /** Lo encontrado puede ser otra cosa: se ensena y se pregunta antes de salir. */
 function dudoso(q: string, l: Lugar): boolean { if (!TOTAL(q, l)) return true; if (['pueblo', 'calle', 'carretera', 'barrio', 'postal'].includes(l.tipo)) return false; const p = claves(q), n = claves(l.nombre), otras = n.filter((x) => !p.some((y) => x.startsWith(y))); return otras.length > 3 || (p.length === 1 && otras.length > 0 && !n[0]!.startsWith(p[0]!)); }
-type Suelto = { fijo: Punto } | { pedido: Pedido; dicho: string };
+type Suelto = { fijo: Punto } | { pedido: Pedido; dicho: string } | { antojo: Antojo; dicho: string };
+// Un litro barato lejos sale caro: se cuenta un deposito de 40 litros y lo que cuesta ir y volver.
+const DEPOSITO = 40, KM = 0.12, VUELTA = 2.6, dist = (m: number) => (m < 950 ? `${Math.max(1, Math.round(m / 50)) * 50} m` : `${(m / 1000).toFixed(m < 9950 ? 1 : 0).replace('.', ',')} km`), centimos = (n: number) => `${n.toFixed(3).replace('.', ',')} €`;
+type Opcion = { l: Lugar; lejos: number; puntos: number; euros?: number; de?: string };
+const NO_COMER = ['bakery', 'candy_store', 'ice_cream_shop', 'ice_cream', 'winery', 'coffee_roastery', 'dessert_shop', 'chocolatier', 'delicatessen', 'cocktail_bar', 'lounge', 'food_and_drink'], RESTAURANTE = ['restaurant', 'spanish_restaurant', 'basque_restaurant', 'italian_restaurant', 'mediterranean_restaurant', 'european_restaurant', 'steakhouse', 'seafood_restaurant', 'pizza_restaurant', 'burger_restaurant', 'chinese_restaurant', 'bar_and_grill_restaurant', 'barbecue_restaurant', 'gastropub', 'diner', 'buffet_restaurant', 'tapas_bar'];
+/** Lo que mejor encaja con lo pedido: cerca de un punto o, si hay camino, sin salirse mucho de el. */
+async function antoja(m: Mundo, a: Antojo, dicho: string, de: LatLon, hacia: LatLon | undefined, detalle: (l: Lugar) => string): Promise<Punto> {
+  let linea: LatLon[] | null = null, acum: number[] = []; if (hacia) try { const r = (await calcula(m.motor, [de, hacia], 'rapida', m.evitar))[0]!; linea = r.puntos; acum = r.acum; } catch { /* sin camino se mira alrededor */ }
+  const desvio = (l: Lugar) => (linea ? proyecta(linea, acum, l.punto, 0, acum[acum.length - 1]!).lejos : metros(de, l.punto));
+  /** Por el camino, en trozos; si ahi no hay nada, alrededor. */
+  const trae = async <X extends Lugar>(caja: (c: [number, number, number, number]) => Promise<X[]>, cerca: () => Promise<X[]>, margenes: number[], bastan = 1): Promise<{ l: X; lejos: number }[]> => {
+    if (linea) for (const margen of margenes) {
+      const o = new Map<string, { l: X; lejos: number }>(), g = margen / 111000;
+      for (let i = 0, j = 0; i < linea.length - 1; i = j) { const c: [number, number, number, number] = [180, 90, -180, -90]; for (j = i; j < linea.length && (j === i || acum[j - 1]! - acum[i]! < 15000); j++) { const [la, lo] = linea[j]!; c[0] = Math.min(c[0], lo); c[1] = Math.min(c[1], la); c[2] = Math.max(c[2], lo); c[3] = Math.max(c[3], la); } j = Math.max(i + 1, j - 1); const h = g / Math.cos((c[1] * Math.PI) / 180); for (const l of await caja([c[0] - h, c[1] - g, c[2] + h, c[3] + g])) if (!o.has(l.clave)) { const x = desvio(l); if (x <= margen) o.set(l.clave, { l, lejos: x }); } }
+      if (o.size >= bastan) return [...o.values()];
+    }
+    linea = null; return (await cerca()).map((l) => ({ l, lejos: metros(de, l.punto) }));
+  };
+  let ops: Opcion[] = [], nota = '';
+  if (a.que === 'gasolina') {
+    const alrededor = (km: number) => { const g = km / 111, h = g / Math.cos((de[0] * Math.PI) / 180); return enCaja(m.bases, [de[1] - h, de[0] - g, de[1] + h, de[0] + g], ['gasolinera'], { maximo: 400 }); }, con = (l: { l: Lugar; lejos: number }[]): Opcion[] => l.filter((x) => !m.cerrado?.(x.l)).flatMap((x) => { const p = m.precio?.(x.l.punto, a.combustible); return p ? [{ ...x, ...p, puntos: p.euros * DEPOSITO + (x.lejos / 1000) * VUELTA * KM }] : []; });
+    const l = await trae((c) => enCaja(m.bases, c, ['gasolinera'], { maximo: 400 }), () => alrededor(15), [5000]); ops = con(l); if (ops.length < 2 && !linea) ops = con((await alrededor(45)).map((x) => ({ l: x, lejos: metros(de, x.punto) })));
+    if (!ops.length) { ops = l.filter((x) => !m.cerrado?.(x.l)).map((x) => ({ ...x, puntos: x.lejos })); nota = 'No tengo los precios de hoy. Esta es la que mejor pilla.'; }
+    ops.sort((x, y) => x.puntos - y.puntos); const mejor = ops[0]; if (!mejor) return { dicho, sitio: null, falta: 'buscar' };
+    const menos = ops.filter((x) => x.euros && mejor.euros && x.euros < mejor.euros - 0.0005 && x.lejos > mejor.lejos).sort((x, y) => x.euros! - y.euros!).slice(0, 2), s = (x: Opcion): Guardado => ({ ...deLugar(x.l, detalle), detalle: `${x.euros ? `${x.de} a ${centimos(x.euros)}. ` : ''}${x.l.direccion || x.l.municipio}, a ${dist(x.lejos)}${linea ? ' del camino' : ''}` });
+    return { dicho, sitio: s(mejor), ...(menos.length ? { nota: 'Más lejos la hay más barata, pero lo que ahorras se va en el viaje.', otras: menos.map(s) } : nota ? { nota, otras: [] } : {}) };
+  }
+  const comer = a.que === 'comer', c: Clase = a.clase ?? (comer ? { nombre: '', palabras: [], clases: RESTAURANTE, nombres: ['restaurante', 'asador', 'meson', 'jatetxea', 'casa de comidas'] } : DE_TODO), f = { tipos: c.tipos ?? [comer ? 'comida' : 'tienda'], clases: [...c.clases, ...(c.quiza ?? [])], nombres: c.nombres ?? [], cadenas: c.seguro };
+  // las cadenas que casi seguro lo tienen valen un rodeo; las que solo quiza, tienen que estar mucho mas cerca
+  const peso = (l: ConClase) => (esCadena(l.nombre, c.seguro ?? []) ? 0.35 : l.clase.some((x) => c.clases.includes(x)) ? 1 : tieneNombre(l.nombre, c.nombres ?? []) ? 1.2 : 3);
+  ops = (await trae((k) => enClase(m.bases, k, f), () => cercaClase(m.bases, de, f), [2500, 8000], 2)).filter((x) => !comer || c.nombre === 'helados' || c.nombre === 'desayunos' || !x.l.clase.length || !x.l.clase.every((k) => NO_COMER.includes(k))).map((x) => ({ ...x, puntos: (x.lejos + 700) * peso(x.l) })).sort((x, y) => x.puntos - y.puntos);
+  if (!ops.length) return { dicho, sitio: null, falta: 'buscar' };
+  const distintas: Opcion[] = []; for (const x of ops) if (distintas.length < 4 && !distintas.some((y) => normaliza(y.l.nombre) === normaliza(x.l.nombre) || (esCadena(y.l.nombre, c.seguro ?? []) && claves(y.l.nombre)[0] === claves(x.l.nombre)[0]) || (metros(y.l.punto, x.l.punto) < 120 && claves(y.l.nombre).some((p) => claves(x.l.nombre).includes(p))))) distintas.push(x);
+  const s = (x: Opcion): Guardado => ({ ...deLugar(x.l, detalle), detalle: `${detalle(x.l)}, a ${dist(x.lejos)}${linea ? ' del camino' : ''}` });
+  nota = a.que === 'comer' ? (a.pega ? `Los mapas no traen ${a.pega === 'barato' ? 'precios' : 'opiniones'}: te enseño ${a.clase ? `los de ${c.nombre}` : 'los'} que mejor pillan.` : a.clase ? `Por el tipo de cocina: ${c.nombre}.` : '') : a.clase ? `Busco «${a.cosa}» en ${c.nombre}. No puedo saber si les queda ni si está abierto.` : `No sé qué tienda vende «${a.cosa}». Aquí suele haber de todo.`;
+  return { dicho, sitio: s(distintas[0]!), nota, otras: distintas.slice(1).map(s) };
+}
 async function sueltos(m: Mundo, dicho: string, detalle: (l: Lugar) => string): Promise<Suelto[]> {
-  const q = sinDet(dicho), n = normaliza(q), uno = (x: Punto): Suelto[] => [{ fijo: x }];
+  const q = sinDet(dicho), n = normaliza(q), uno = (x: Punto): Suelto[] => [{ fijo: x }], a = antojoDe(dicho);
+  if (a && !a.donde) return [{ antojo: a, dicho }];
+  if (a) {
+    // «... en Murgia»: alrededor de ese sitio. «comprar leche en el Eroski»: alli mismo.
+    const donde = a.donde, pueblo = (await busca(m.bases, sinDet(donde), m.aqui, { tipos: ['pueblo', 'barrio'], maximo: 3 })).find((l) => TOTAL(sinDet(donde), l)); if (pueblo) return uno(await antoja(m, a, dicho, pueblo.punto, undefined, detalle));
+    const x = await resuelve(m, { destino: donde, paradas: [], evitar: [], estilo: null }, detalle), s = x.destino?.sitio; if (a.que === 'comprar' && s && ['tienda', 'gasolinera', 'salud', 'empresa'].includes(s.tipo)) return uno(x.destino!); return uno(s ? await antoja(m, a, dicho, s.punto, undefined, detalle) : { dicho: donde, sitio: null, falta: x.destino?.falta ?? 'buscar' });
+  }
   if (/^(?:casa|mi casa|casa mia|nuestra casa)$/.test(n)) return uno({ dicho, sitio: m.casa, ...(m.casa ? {} : { falta: 'casa' as const }) });
   if (/^(?:trabajo|curro|oficina|mi trabajo|la oficina|trabajar)$/.test(n)) return uno({ dicho, sitio: m.trabajo, ...(m.trabajo ? {} : { falta: 'trabajo' as const }) });
   const g = guardado(dicho, m.favoritos) ?? guardado(dicho, m.recientes); if (g) return uno({ dicho, sitio: g });
@@ -141,7 +187,8 @@ export async function resuelve(m: Mundo, e: Encargo, detalle: (l: Lugar) => stri
   const o: Punto[] = []; let de = m.aqui;
   for (let k = 0; k < s.length; k++) {
     const x = s[k]!; if ('fijo' in x) { o.push(x.fijo); if (x.fijo.sitio) de = x.fijo.sitio.punto; continue; }
-    const sig = s.slice(k + 1).find((y): y is { fijo: Punto } => 'fijo' in y && !!y.fijo.sitio)?.fijo.sitio, l = sig && !x.pedido.cerca ? (await dePaso(m, x.pedido, de, sig.punto).catch(() => null)) ?? (await cercano(m, x.pedido, de)) : await cercano(m, x.pedido, de);
+    const sig = s.slice(k + 1).find((y): y is { fijo: Punto } => 'fijo' in y && !!y.fijo.sitio)?.fijo.sitio; if ('antojo' in x) { const y = await antoja(m, x.antojo, x.dicho, de, sig?.punto, detalle); o.push(y); if (y.sitio) de = y.sitio.punto; continue; }
+    const l = sig && !x.pedido.cerca ? (await dePaso(m, x.pedido, de, sig.punto).catch(() => null)) ?? (await cercano(m, x.pedido, de)) : await cercano(m, x.pedido, de);
     o.push(l ? { dicho: x.dicho, sitio: deLugar(l, detalle) } : { dicho: x.dicho, sitio: null, falta: 'buscar' }); if (l) de = l.punto;
   }
   const destino = e.destino ? o.pop() ?? null : null; return { destino, paradas: o };

@@ -44,6 +44,12 @@ def tipo(t):
     if t.get("railway") == "station" or t.get("aeroway") == "aerodrome" or am == "bus_station": return "transporte", 2
     return None
 
+def clase(t):
+    """De que es la tienda o que cocina hace el restaurante, con las palabras de OpenStreetMap y Overture: « sports », « restaurant steak_house ». Lo usa app/src/nucleo/antojos.ts."""
+    v = [t.get(k, "") for k in ("shop", "cuisine")] + [t["amenity"] if t.get("amenity") in COMIDA | {"pharmacy", "veterinary"} else "", t.get("_clase", "")]
+    l = dict.fromkeys(x.strip().replace(" ", "_").lower() for s in v for x in re.split("[;,]", s)); l = [x for x in l if x and x not in ("yes", "no") and len(x) < 40][:6]
+    return f" {' '.join(l)} " if l else None
+
 IDIOMAS = ("name:es", "name", "name:eu", "name:ca", "name:gl", "name:oc", "name:ast", "name:an", "alt_name", "old_name", "short_name", "official_name", "loc_name")
 def nombres(t):
     vistos, out = set(), []
@@ -128,14 +134,14 @@ def busca_municipio(munis):
 
 def buscador(db, calles, portales, sitios, municipio, extra=()):
     db.executescript("""
-      CREATE TABLE lugares(id INTEGER PRIMARY KEY, n TEXT, otros TEXT, k TEXT, mun TEXT, dir TEXT, la REAL, lo REAL, r INTEGER, np INTEGER DEFAULT 0);
+      CREATE TABLE lugares(id INTEGER PRIMARY KEY, n TEXT, otros TEXT, k TEXT, mun TEXT, dir TEXT, la REAL, lo REAL, r INTEGER, np INTEGER DEFAULT 0, c TEXT);
       CREATE TABLE portales(calle INTEGER, num TEXT, la REAL, lo REAL, PRIMARY KEY(calle, num)) WITHOUT ROWID;
       CREATE VIRTUAL TABLE busca USING fts5(fon, content='', tokenize='trigram');
       CREATE INDEX i_k ON lugares(k, la);""")
     n_id = 0
-    def mete(n, otros, k, mun, dir_, la, lo, r):
+    def mete(n, otros, k, mun, dir_, la, lo, r, c=None):
         nonlocal n_id; n_id += 1
-        db.execute("INSERT INTO lugares(id,n,otros,k,mun,dir,la,lo,r) VALUES(?,?,?,?,?,?,?,?,?)", (n_id, n, "|".join(otros) or None, k, mun, dir_ or None, round(la, 6), round(lo, 6), r))
+        db.execute("INSERT INTO lugares(id,n,otros,k,mun,dir,la,lo,r,c) VALUES(?,?,?,?,?,?,?,?,?,?)", (n_id, n, "|".join(otros) or None, k, mun, dir_ or None, round(la, 6), round(lo, 6), r, c))
         db.execute("INSERT INTO busca(rowid,fon) VALUES(?,?)", (n_id, " ".join(fonetica(normaliza(x)) for x in [n, *otros, mun])))
         return n_id
     # calles: se juntan los trozos con el mismo nombre dentro del mismo municipio
@@ -160,7 +166,7 @@ def buscador(db, calles, portales, sitios, municipio, extra=()):
         if any(distancia((la, lo), p) < 60 for p in vistos[c]): continue
         vistos[c].append((la, lo))
         d = " ".join(x for x in (t.get("addr:street", ""), t.get("addr:housenumber", "")) if x)
-        i = mete(ns[0], [*ns[1:5], *([t["brand"]] if t.get("brand") and normaliza(t["brand"]) != normaliza(ns[0]) else [])], k, municipio(la, lo), d, la, lo, r)
+        i = mete(ns[0], [*ns[1:5], *([t["brand"]] if t.get("brand") and normaliza(t["brand"]) != normaliza(ns[0]) else [])], k, municipio(la, lo), d, la, lo, r, clase(t) if k in ("comida", "tienda", "salud", "empresa") else None)
         if t.get("place"):
             for n in ns: por_nombre[normaliza(n)].append((i, [(la, lo)]))   # aldeas con numero de casa y sin nombre de calle
     # portales: a su calle, buscada por nombre y cercania

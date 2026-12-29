@@ -61,7 +61,7 @@ def negocios_overture(ruta, zona, ya, confianza=.5, empresas=.3):
     prepare(zona); cerca = {}
     for _, _, t, la, lo in ya:
         n = normaliza(t.get("name:es") or t.get("name") or "")
-        if n: cerca.setdefault(n, []).append((la, lo))
+        if n: cerca.setdefault(n, []).append((la, lo, t))
     out = []
     with open(ruta, encoding="utf8") as f:
         for linea in f:
@@ -72,7 +72,9 @@ def negocios_overture(ruta, zona, ya, confianza=.5, empresas=.3):
             if not n or (p.get("confidence") or 0) < min(confianza, empresas) or "closed" in (p.get("operating_status") or "") or (((p.get("taxonomy") or {}).get("hierarchy") or [""])[0] == "geographic_entities") or not zona.contains(Point(lo, la)): continue
             k = clase(p)
             if (p.get("confidence") or 0) < (empresas if k[0] in ("empresa", "fabrica") else confianza): continue
-            if any(math.hypot((la - a) * 111320, (lo - b) * 82000) < 120 for a, b in cerca.get(normaliza(n), [])): continue
+            de = (p.get("taxonomy") or {}).get("primary") or p.get("basic_category") or ""
+            igual = next((t for a, b, t in cerca.get(normaliza(n), []) if math.hypot((la - a) * 111320, (lo - b) * 82000) < 120), None)
+            if igual is not None: igual.setdefault("_clase", de); continue   # ya esta: solo se apunta de que es
             d = ((p.get("addresses") or [{}])[0] or {}).get("freeform") or ""
-            cerca.setdefault(normaliza(n), []).append((la, lo)); out.append((k[0], k[1], {"name": n, "addr:street": d}, la, lo))
+            t = {"name": n, "addr:street": d, "_clase": de}; cerca.setdefault(normaliza(n), []).append((la, lo, t)); out.append((k[0], k[1], t, la, lo))
     return out

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Rasante", "slug": "rasante", "version": "0.3.0", "orientation": "default", "userInterfaceStyle": "automatic", "scheme": "rasante", "backgroundColor": "#0e1116",
+    "name": "Rasante", "slug": "rasante", "version": "0.4.0", "orientation": "default", "userInterfaceStyle": "automatic", "scheme": "rasante", "backgroundColor": "#0e1116",
     "icon": "./assets/icono/icono.png",
     "ios": { "supportsTablet": true, "bundleIdentifier": "es.rasante.copiloto", "infoPlist": { "UIBackgroundModes": ["location", "audio"], "ITSAppUsesNonExemptEncryption": false, "NSLocationWhenInUseUsageDescription": "Rasante necesita saber dónde estás para guiarte. Tu ubicación no sale del móvil.", "NSLocationAlwaysAndWhenInUseUsageDescription": "Así puede seguir guiándote con la pantalla apagada. Tu ubicación no sale del móvil.", "NSMicrophoneUsageDescription": "Para decir el destino en voz alta.", "NSSpeechRecognitionUsageDescription": "Para entender el destino que dices." } },
     "android": { "package": "es.rasante.copiloto", "adaptiveIcon": { "foregroundImage": "./assets/icono/frente.png", "monochromeImage": "./assets/icono/mono.png", "backgroundColor": "#0e1116" }, "predictiveBackGestureEnabled": false, "allowBackup": false,
