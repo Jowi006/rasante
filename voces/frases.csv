@@ -131,7 +131,7 @@ gracioso_meta2.wav;"Fin del viaje. Ya puedes aplaudir.";"socarrón, con media so
 gracioso_limite1.wav;"Esto es una carretera, no un tramo. Más despacio.";"socarrón, con media sonrisa";49
 gracioso_limite2.wav;"Que las señales también cuentan. Afloja.";"socarrón, con media sonrisa";40
 radar.wav;"Radar fijo más adelante.";"claro y tranquilo";24
-descanso.wav;"Llevas dos horas. ¿Paramos a descansar?";"claro y tranquilo";39
+descanso.wav;"Llevas un buen rato al volante. ¿Paramos a descansar?";"claro y tranquilo";53
 broma_recta1.wav;"El copiloto tiene un poco de plumilla.";"guasón y exagerado, aguantando la risa";38
 broma_recta2.wav;"Si ves una vaca, salúdala de mi parte.";"guasón y exagerado, aguantando la risa";38
 broma_recta3.wav;"Recto, recto y recto. Menudo trabajo el mío.";"guasón y exagerado, aguantando la risa";44
@@ -140,4 +140,4 @@ broma_recta5.wav;"Quien elige la música, paga el café.";"guasón y exagerado, 
 broma_limite1.wav;"¿El conductor es Alonso, o por qué corres tanto? Afloja un poco.";"guasón y exagerado, aguantando la risa";64
 broma_limite2.wav;"Que el bar no cierra. Más despacio.";"guasón y exagerado, aguantando la risa";35
 broma_limite3.wav;"Mi madre conduce más tranquila. Y llega.";"guasón y exagerado, aguantando la risa";40
-TOTAL;141 frases;;3024
+TOTAL;141 frases;;3038
